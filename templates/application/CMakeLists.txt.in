@@ -11,21 +11,57 @@ add_subdirectory(third_party/native-app-kit/kit)
 
 set_source_files_properties(app/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
 set_source_files_properties(app/icon.svg PROPERTIES QT_RESOURCE_ALIAS icon.svg)
+
+# The About view shows these; they are embedded so that every platform has them.
+set(about_files
+    LICENSE licensing/licensing.json licensing/QT-NOTICE.md
+    licensing/LGPL-3.0-only.txt licensing/GPL-3.0-only.txt third_party/native-app-kit/LICENSE)
+# Written by `app-kit-for-qt qt-notices`; configure again after it first appears.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/licensing/qt-third-party/NOTICES.md")
+    list(APPEND about_files licensing/qt-third-party/NOTICES.md)
+endif()
+foreach(about_file IN LISTS about_files)
+    get_filename_component(about_name "${about_file}" NAME)
+    if(about_file MATCHES "^third_party/")
+        set(about_name NativeAppKit-LICENSE)
+    endif()
+    set_source_files_properties(${about_file} PROPERTIES QT_RESOURCE_ALIAS "licensing/${about_name}")
+endforeach()
 qt_add_qml_module(starter_module
     STATIC
     URI @NAK_QML_URI@
     CLASS_NAME StarterPlugin
     OUTPUT_DIRECTORY "${QT_QML_OUTPUT_DIRECTORY}/@NAK_QML_PATH@"
     IMPORTS NativeAppKit.Controls
-    SOURCES app/Backend.h app/Backend.cpp
-    QML_FILES app/Main.qml
-    RESOURCES app/icon.svg
+    SOURCES app/Backend.h app/Backend.cpp app/AboutInfo.h app/AboutInfo.cpp
+    QML_FILES app/Main.qml app/AboutDialog.qml
+    RESOURCES app/icon.svg ${about_files}
 )
+target_compile_definitions(starter_module PRIVATE STARTER_QT_VERSION="${Qt6_VERSION}")
 target_include_directories(starter_module PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/app")
 target_link_libraries(starter_module PRIVATE Qt6::Quick Qt6::QuickControls2 nak_controls)
 nak_cxx(starter_module)
 
+# What the package check reads about this build.
+get_target_property(qt_type Qt6::Core TYPE)
+set(STARTER_QT_STATIC false)
+if(qt_type STREQUAL "STATIC_LIBRARY")
+    set(STARTER_QT_STATIC true)
+endif()
+configure_file(licensing/build-info.json.in "${CMAKE_CURRENT_BINARY_DIR}/build-info.json" @ONLY)
+
+# Translations are built when Qt's LinguistTools are installed.
+find_package(Qt6 QUIET OPTIONAL_COMPONENTS LinguistTools)
+function(starter_translations target)
+    if(TARGET Qt6::lrelease)
+        qt_add_translations(${target} TS_FILES app/i18n/@NAK_SLUG@_de.ts RESOURCE_PREFIX /i18n)
+    else()
+        message(STATUS "Qt LinguistTools unavailable: the app is built with English strings only")
+    endif()
+endfunction()
+
 @NAK_MOBILE_BLOCK@qt_add_executable(starter_app app/main.cpp)
+starter_translations(starter_app)
 set_target_properties(starter_app PROPERTIES OUTPUT_NAME "@NAK_SLUG@")
 target_compile_definitions(starter_app PRIVATE STARTER_VERSION="${PROJECT_VERSION}")
 target_link_libraries(starter_app PRIVATE starter_moduleplugin nak_controlsplugin nak_controls nak_capture Qt6::Svg)
@@ -56,17 +92,30 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     install(FILES app/icon.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
         RENAME @NAK_APP_ID@.svg)
 endif()
-configure_file(licensing/build-info.json.in "${CMAKE_CURRENT_BINARY_DIR}/build-info.json" @ONLY)
 install(FILES LICENSE THIRD_PARTY.md DESTINATION "${notices_dir}")
 install(FILES licensing/licensing.json licensing/QT-NOTICE.md licensing/LGPL-3.0-only.txt
-    licensing/GPL-3.0-only.txt "${CMAKE_CURRENT_BINARY_DIR}/build-info.json" DESTINATION "${notices_dir}")
+    licensing/GPL-3.0-only.txt licensing/REPLACING-QT.md "${CMAKE_CURRENT_BINARY_DIR}/build-info.json"
+    DESTINATION "${notices_dir}")
 if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/licensing/qt-third-party")
     install(DIRECTORY licensing/qt-third-party DESTINATION "${notices_dir}")
 endif()
 install(FILES third_party/native-app-kit/LICENSE DESTINATION "${notices_dir}" RENAME NativeAppKit-LICENSE)
 install(FILES third_party/native-app-kit/manifest.json DESTINATION "${notices_dir}" RENAME NativeAppKit-manifest.json)
 
-if(APPLE OR WIN32)
+# A Linux package that carries its own Qt, for distribution outside a package
+# manager. Use a Qt SDK, not the system's Qt.
+option(NAK_BUNDLE_QT "Copy Qt into a Linux install" OFF)
+if(NAK_BUNDLE_QT AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set_target_properties(starter_app PROPERTIES INSTALL_RPATH "$ORIGIN/../lib")
+endif()
+
+# Plugins the app does not need. Debugging plugins and the GPL-only virtual
+# keyboard must not ship. Remove an entry if the app uses it, for example `tls`
+# for HTTPS.
+set(NAK_TRIM_PLUGINS qmltooling generic networkinformation tls
+    platforminputcontexts/*qtvirtualkeyboard*)
+
+if(APPLE OR WIN32 OR NAK_BUNDLE_QT)
     if(MSVC)
         # Ship the toolset's app-local redistributable DLLs, not a second installer.
         set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION "${CMAKE_INSTALL_BINDIR}")
@@ -74,6 +123,17 @@ if(APPLE OR WIN32)
     endif()
     qt_generate_deploy_qml_app_script(TARGET starter_app OUTPUT_SCRIPT deploy_script NO_COMPILER_RUNTIME)
     install(SCRIPT "${deploy_script}")
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        # The package check renders a capture without a display.
+        install(FILES "$<TARGET_FILE:Qt6::QOffscreenIntegrationPlugin>" DESTINATION plugins/platforms)
+    endif()
+    set(trim_app "")
+    if(APPLE)
+        set(trim_app "$<TARGET_BUNDLE_DIR_NAME:starter_app>")
+    endif()
+    install(CODE "
+        include(\"${CMAKE_CURRENT_SOURCE_DIR}/packaging/trim.cmake\")
+        nak_trim(\"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}\" \"${NAK_TRIM_PLUGINS}\" \"${trim_app}\")")
     set(CPACK_PACKAGE_NAME "@NAK_SLUG@")
     set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
     if(APPLE)

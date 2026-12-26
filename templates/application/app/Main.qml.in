@@ -16,6 +16,17 @@ ThemedWindow {
     minimumHeight: mobile ? 0 : 256
     title: qsTr(@NAK_STRING_NAME@)
 
+    AboutDialog {
+        id: aboutDialog
+        objectName: "aboutDialog"
+        theme: window.theme
+    }
+
+    Shortcut {
+        sequences: [StandardKey.HelpContents]
+        onActivated: aboutDialog.open()
+    }
+
     // Scrolls when large text, landscape or a keyboard leaves too little room.
     AdaptivePage {
         anchors.fill: parent
@@ -67,6 +78,26 @@ ThemedWindow {
                 anchors.fill: parent
                 anchors.margins: -window.theme.metrics.spaceXs
                 visible: toggleButton.visualFocus
+                color: "transparent"
+                border.color: window.theme.colors.focus
+                border.width: 2
+                radius: window.theme.metrics.radiusSmall
+            }
+        }
+
+        Button {
+            id: aboutButton
+            objectName: "aboutButton"
+            Layout.alignment: Qt.AlignRight
+            Layout.minimumHeight: Math.max(window.theme.metrics.controlHeight, implicitHeight)
+            focusPolicy: Qt.StrongFocus
+            text: qsTr("About and licenses")
+            onClicked: aboutDialog.open()
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -window.theme.metrics.spaceXs
+                visible: aboutButton.visualFocus
                 color: "transparent"
                 border.color: window.theme.colors.focus
                 border.width: 2

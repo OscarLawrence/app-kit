@@ -3,6 +3,25 @@
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning rules are in [Releasing](docs/RELEASING.md#versioning).
 
+## Unreleased
+
+### Added
+
+- `new` asks for or accepts the copyright holder, app license and Qt license
+  (`--qt-license`). New commands: `license`, `qt-notices`, `source-offer` and
+  `relink-kit`.
+- Generated apps have an About and licenses view, a German catalog,
+  `REPLACING-QT.md`, a Qt terms clause for legal review and, on request, a Linux
+  package that carries Qt (`NAK_BUNDLE_QT`).
+- The package check covers APK, AAB and iOS bundles and has an `explain` command.
+
+### Changed
+
+- `check --release` also requires current Qt notices, `legal_review` and, for
+  mobile or static Qt, `relink_url`.
+- Debugging, TLS, network information and virtual keyboard plugins are removed
+  from deployed packages. Apps that use HTTPS must keep `tls`.
+
 ## 0.2.0 - 2026-12-26
 
 Maintenance release. See the [release notes](docs/RELEASE_NOTES.md) for what is

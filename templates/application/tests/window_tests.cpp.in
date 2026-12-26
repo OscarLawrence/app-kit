@@ -59,6 +59,18 @@ void WindowTests::togglesFromKeyboard()
     QTest::keyClick(window, Qt::Key_Space);
     QTRY_VERIFY(backend.active());
     QTRY_COMPARE(status->property("text").toString(), QStringLiteral("Active"));
+
+    // The About view opens from the keyboard and shows the Qt notice.
+    auto *dialog = window->findChild<QObject *>(QStringLiteral("aboutDialog"));
+    QVERIFY(dialog);
+    QTest::keyClick(window, Qt::Key_Tab);
+    QTest::keyClick(window, Qt::Key_Space);
+    QTRY_VERIFY(dialog->property("opened").toBool());
+    auto *text = window->findChild<QObject *>(QStringLiteral("aboutText"));
+    QVERIFY(text);
+    QVERIFY(text->property("text").toString().contains(QStringLiteral("Qt framework")));
+    QTest::keyClick(window, Qt::Key_Escape);
+    QTRY_VERIFY(!dialog->property("opened").toBool());
 }
 
 QTEST_MAIN(WindowTests)

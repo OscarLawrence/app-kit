@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="de_DE" sourcelanguage="en_US">
+<context>
+    <name>AboutDialog</name>
+    <message><source>About and licenses</source><translation>Über und Lizenzen</translation></message>
+    <message><source>Version %1</source><translation>Version %1</translation></message>
+    <message><source>Copyright %1</source><translation>Copyright %1</translation></message>
+    <message><source>App license: %1</source><translation>Lizenz der App: %1</translation></message>
+    <message><source>Uses Qt %1 under a commercial license.</source><translation>Verwendet Qt %1 unter einer kommerziellen Lizenz.</translation></message>
+    <message><source>Uses Qt %1 under the GNU LGPL version 3.</source><translation>Verwendet Qt %1 unter der GNU LGPL Version 3.</translation></message>
+    <message><source>Components: %1</source><translation>Komponenten: %1</translation></message>
+    <message><source>Document</source><translation>Dokument</translation></message>
+    <message><source>Close</source><translation>Schließen</translation></message>
+</context>
+<context>
+    <name>Main</name>
+    <message><source>About and licenses</source><translation>Über und Lizenzen</translation></message>
+    <message><source>Active</source><translation>Aktiv</translation></message>
+    <message><source>Inactive</source><translation>Inaktiv</translation></message>
+    <message><source>Toggle</source><translation>Umschalten</translation></message>
+</context>
+</TS>

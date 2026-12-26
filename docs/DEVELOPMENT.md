@@ -24,6 +24,87 @@ Register tests with CTest and keep `BUILD_TESTING=OFF` viable without Qt Test as
 - Generation and skill installation stage in a private sibling directory, then publish with an exclusive directory rename (Linux `renameat2`/`RENAME_NOREPLACE`, macOS `renamex_np`/`RENAME_EXCL`, Windows rename). They fail safely if that operation is unavailable on the filesystem/platform. Use `install-skill --skills-dir PATH` against an existing skills directory. The resulting skill can run without this checkout.
 - Refresh the archive from a clean Git checkout with `go run ./cmd/pack-snapshot --ref <full-commit-or-release-tag> --version <version>`. Optionally pass `--source <clean-checkout>` to read a separate checkout while writing the payload here. Pin the version and confirm the resolved commit, review changes to `kit/` and `LICENSE` at the source revision, and run `tools/scaffold/app-kit-for-qt verify-snapshot` before committing `tools/scaffold/snapshot/{kit.zip,manifest.json}`. Commit the archive and its manifest together. An interrupted refresh with mismatched files fails verification; rerun the packer. Test the payload from a new generated project before replacing an app's entire vendored directory in a reviewed change.
 
+## Milestone 18 verification
+
+2026-12-26 and 27, Omarchy x86-64, Go 1.27.5, CMake 4.5.1, Qt 6.12.1 (system,
+and the official SDKs under `out/m10/qt-sdk`), Ninja from `out/m5/ninja/usr/bin`.
+Local only; nothing was pushed, run on hosted runners, signed or published.
+Evidence is in ignored `out/m18/`.
+
+### Baseline and final source
+
+Before editing and on the final source: `go test ./...`; `cmake --preset dev
+--fresh`, `cmake --build --preset dev --clean-first`, CTest 4/4, `all_qmllint`
+and install passed; `verify-snapshot` verified 33 files. The kit and snapshot did
+not change. Configure warns that the optional Vulkan headers and system
+LinguistTools are missing.
+
+### Fresh desktop app
+
+A new app from the installed skill, answering the terminal prompts:
+
+- **System Qt** (`dev`): CTest 2/2, lint and stage check passed; `check
+  --release` asked only for `legal_review`.
+- **SDK Qt, bundled** (`package` with `-DNAK_BUNDLE_QT=ON`): CTest 2/2,
+  `qt-notices` (63 Qt files, 62 third-party components), rebuild, stage check,
+  then `check --release` passed with 123 files after filling in the holder,
+  `qt_source_url` and `legal_review`. **The URL and review are demonstration
+  values; nothing is hosted and no lawyer reviewed anything.** `license --stage`
+  reported nothing missing.
+- Qt's deploy step warns that some requested translations do not exist.
+
+Seeded violations on copies of a passing package all failed: unknown file, GPL-only
+module, debugging plugin, missing `REPLACING-QT.md`, no notices, stale notices,
+placeholder holder, empty source URL, empty legal review.
+
+`source-offer` wrote a page with five source archives, checksums and retention
+guidance. `relink-kit` collected 20 link inputs; its script relinked the app
+against the SDK with `RUNPATH $ORIGIN/../lib`, and the relinked program, placed in
+the package, loaded the package's Qt and rendered a capture.
+
+### Replaced Qt
+
+`qtbase`, `qtsvg`, `qtshadertools` and `qtdeclarative` 6.12.1 were built from the
+offered archives (SHA-256 checked against download.qt.io), with a marker added to
+QtGui and QtSvg. 59 libraries and plugins in a copy of the package were replaced;
+one, the Vulkan Wayland server-buffer plugin, stayed from the SDK because this
+build had no Vulkan headers. In `bwrap` with no network, no home and the system's
+Qt masked, the app printed both markers and rendered a capture. With the
+package's `lib/` removed it did not start.
+
+The first two attempts failed and corrected `REPLACING-QT.md`: replacing `qtbase`
+alone broke `qtdeclarative` (private interfaces), and without `qtshadertools`
+Qt Quick is silently not built. `qtbase` and `qtsvg` were built before those
+corrections, so this was not one uninterrupted pass from the final text. The last
+`qtdeclarative` build command was run by the owner. The sandbox uses the host's
+system libraries; it is not a separate clean machine.
+
+### Android
+
+A generated app built `arm64-v8a` and `x86_64` release APKs. Debugging, TLS and
+network information plugins were absent. `qt-notices` with both SDKs (68 files,
+45 components) and `check <apk> --release` passed with demonstration URLs, review
+and runtime acknowledgements. On the API 36 x86-64 emulator (`swangle`) the debug
+APK launched, the About view opened by touch and Back closed it. An AAB was not
+built or checked. No Android relink kit was made.
+
+### Reference apps and screenshots
+
+Focus, Markdown and Image Converter: `package` preset, CTest 2/2, lint and stage
+check passed. Their new Android and iOS notice packaging was **not built**.
+
+Inspected: About view at 520x480, 320x256 dark and German at text scale 1.75;
+main window at 520x360 and 320x256; Android main and About views; the sandbox
+capture. The notice wrapped badly and left little room at large text at first;
+both were fixed. At 320x256 the view scrolls.
+
+### Not verified
+
+iOS (package check, notice packaging, relink kit), Windows and macOS (trimming,
+ad-hoc re-signing, `qt-notices` against their SDKs), an AAB, a static Qt, the
+hosted workflows (`actionlint` is not installed here), native desktop input in
+the About view, the German strings by a native reviewer, and all legal questions.
+
 ## Changes after 0.1.0 verification
 
 2026-12-26, Omarchy x86-64, Go 1.27.5, Qt 6.12.1, Ninja from

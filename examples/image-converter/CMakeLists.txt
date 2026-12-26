@@ -49,6 +49,14 @@ if(NOT ANDROID AND NOT IOS)
 endif()
 nak_cxx(starter_app)
 
+# What the package check reads about this build.
+get_target_property(qt_type Qt6::Core TYPE)
+set(STARTER_QT_STATIC false)
+if(qt_type STREQUAL "STATIC_LIBRARY")
+    set(STARTER_QT_STATIC true)
+endif()
+configure_file(licensing/build-info.json.in "${CMAKE_CURRENT_BINARY_DIR}/build-info.json" @ONLY)
+
 if(ANDROID)
     set_target_properties(starter_app PROPERTIES
         QT_ANDROID_PACKAGE_NAME "dev.nativeappkit.ImageConverter"
@@ -60,6 +68,7 @@ if(ANDROID)
         QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
         QT_ANDROID_VERSION_CODE 1
     )
+    include(packaging/mobile-notices.cmake)
 elseif(IOS)
     set_target_properties(starter_app PROPERTIES
         OUTPUT_NAME "ImageConverter"
@@ -70,6 +79,7 @@ elseif(IOS)
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
     )
+    include(packaging/mobile-notices.cmake)
 endif()
 
 # Desktop install and packaging. Android packages through the apk and aab
@@ -100,10 +110,10 @@ if(NOT ANDROID AND NOT IOS)
         install(FILES app/icon.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
             RENAME dev.nativeappkit.ImageConverter.svg)
     endif()
-    configure_file(licensing/build-info.json.in "${CMAKE_CURRENT_BINARY_DIR}/build-info.json" @ONLY)
     install(FILES LICENSE THIRD_PARTY.md DESTINATION "${notices_dir}")
     install(FILES licensing/licensing.json licensing/QT-NOTICE.md licensing/LGPL-3.0-only.txt
-        licensing/GPL-3.0-only.txt "${CMAKE_CURRENT_BINARY_DIR}/build-info.json" DESTINATION "${notices_dir}")
+        licensing/GPL-3.0-only.txt licensing/REPLACING-QT.md "${CMAKE_CURRENT_BINARY_DIR}/build-info.json"
+        DESTINATION "${notices_dir}")
     if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/licensing/qt-third-party")
         install(DIRECTORY licensing/qt-third-party DESTINATION "${notices_dir}")
     endif()
@@ -118,6 +128,16 @@ if(NOT ANDROID AND NOT IOS)
         endif()
         qt_generate_deploy_qml_app_script(TARGET starter_app OUTPUT_SCRIPT deploy_script NO_COMPILER_RUNTIME)
         install(SCRIPT "${deploy_script}")
+        set(trim_app "")
+        if(APPLE)
+            set(trim_app "$<TARGET_BUNDLE_DIR_NAME:starter_app>")
+        endif()
+        # Debugging and unused plugins do not belong in a release.
+        set(NAK_TRIM_PLUGINS qmltooling generic networkinformation tls
+            platforminputcontexts/*qtvirtualkeyboard*)
+        install(CODE "
+            include(\"${CMAKE_CURRENT_SOURCE_DIR}/packaging/trim.cmake\")
+            nak_trim(\"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}\" \"${NAK_TRIM_PLUGINS}\" \"${trim_app}\")")
         set(CPACK_PACKAGE_NAME "image-converter")
         set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
         if(APPLE)

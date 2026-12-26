@@ -1,6 +1,7 @@
 package scaffold
 
 import (
+	"archive/zip"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -9,6 +10,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	appkit "github.com/OscarLawrence/app-kit-for-qt"
 )
 
 // The generated license check, run by CMake against made-up packages.
@@ -31,7 +34,8 @@ func TestLicenseCheckOnAStagedPackage(t *testing.T) {
 		return path
 	}
 	for _, name := range []string{"LICENSE", "THIRD_PARTY.md", "NativeAppKit-LICENSE",
-		"NativeAppKit-manifest.json", "QT-NOTICE.md", "LGPL-3.0-only.txt", "GPL-3.0-only.txt"} {
+		"NativeAppKit-manifest.json", "QT-NOTICE.md", "LGPL-3.0-only.txt", "GPL-3.0-only.txt",
+		"REPLACING-QT.md"} {
 		put(filepath.Join(notices, name), "text")
 	}
 	var config map[string]any
@@ -45,6 +49,7 @@ func TestLicenseCheckOnAStagedPackage(t *testing.T) {
 		}
 		put(filepath.Join(notices, "licensing.json"), string(data))
 	}
+	config["legal_review"] = "A Lawyer, 2026-12-26"
 	saveConfig()
 	put(filepath.Join(notices, "build-info.json"), `{"name": "sample", "version": "0.1.0", "qt_version": "6.12.1"}`)
 
@@ -89,7 +94,7 @@ func TestLicenseCheckOnAStagedPackage(t *testing.T) {
 	if err := json.Unmarshal([]byte(read(t, sbom)), &document); err != nil {
 		t.Fatal(err)
 	}
-	if document.SPDXVersion != "SPDX-2.3" || len(document.Files) != 11 || len(document.Packages) != 3 {
+	if document.SPDXVersion != "SPDX-2.3" || len(document.Files) != 12 || len(document.Packages) != 3 {
 		t.Errorf("SBOM: %s, %d files, %d packages", document.SPDXVersion, len(document.Files), len(document.Packages))
 	}
 
@@ -155,8 +160,81 @@ func TestLicenseCheckOnAStagedPackage(t *testing.T) {
 	config["qt_source_url"] = "https://example.org/qt-source"
 	saveConfig()
 	fails(true, "qt-third-party")
-	add("share/licenses/dev.nativeappkit.sample/qt-third-party/FreeType.txt", "data")
+	// Notices must cover every Qt binary in the package.
+	third := "share/licenses/dev.nativeappkit.sample/qt-third-party/"
+	add(third+"NOTICES.md", "data")
+	add(third+"files.txt", "Qt6Gui.dll\n")
+	os.WriteFile(qt, []byte("MZ data"), 0o666)
+	fails(true, "out of date, it does not cover: Qt6Core.dll")
+	add(third+"files.txt", "Qt6Core.dll\n")
+	config["legal_review"] = ""
+	saveConfig()
+	fails(true, "legal_review")
+	config["legal_review"] = "A Lawyer, 2026-12-26"
+	saveConfig()
 	passes(true, "components: application, qt")
+
+	// Mobile and static builds need a relink kit; a commercial license does not.
+	build := filepath.Join(notices, "build-info.json")
+	put(build, `{"name": "sample", "version": "0.1.0", "qt_version": "6.12.1", "system": "Android"}`)
+	fails(true, "relink_url")
+	config["relink_url"] = "https://example.org/relink"
+	saveConfig()
+	passes(true, "components: application, qt")
+	put(build, `{"name": "sample", "version": "0.1.0", "qt_version": "6.12.1", "qt_static": true}`)
+	config["relink_url"] = ""
+	saveConfig()
+	fails(true, "relink_url")
+	config["qt_license"], config["qt_source_url"] = "LicenseRef-Qt-Commercial", ""
+	saveConfig()
+	passes(true, "components: application, qt")
+	config["qt_license"], config["qt_source_url"] = "LGPL-3.0-only", "https://example.org/qt-source"
+	saveConfig()
+	put(build, `{"name": "sample", "version": "0.1.0", "qt_version": "6.12.1"}`)
+	os.Remove(filepath.Join(notices, "REPLACING-QT.md"))
+	fails(false, "missing notice: REPLACING-QT.md")
+	put(filepath.Join(notices, "REPLACING-QT.md"), "text")
+
+	// explain lists what is left, with the next step.
+	explain := func(part ...string) {
+		t.Helper()
+		output, err := exec.Command("cmake", "-P", filepath.Join(app, "packaging/licenses.cmake"),
+			"--", "explain").CombinedOutput()
+		if err != nil {
+			t.Fatalf("explain failed: %s", output)
+		}
+		for _, p := range part {
+			contains(t, string(output), p)
+		}
+	}
+	explain("LicenseRef-Proprietary", "LGPL-3.0-only", "Example Org", "qt_source_url", "legal_review", "Next: ")
+
+	// An Android archive is unpacked, checked and cleaned up.
+	android := filepath.Join(parent, "apk")
+	for name := range map[string]string{"assets/licenses/LICENSE": "", "assets/licenses/THIRD_PARTY.md": "",
+		"assets/licenses/NativeAppKit-LICENSE": "", "assets/licenses/NativeAppKit-manifest.json": "",
+		"assets/licenses/QT-NOTICE.md": "", "assets/licenses/REPLACING-QT.md": "",
+		"assets/licenses/LGPL-3.0-only.txt": "", "assets/licenses/GPL-3.0-only.txt": "",
+		"lib/arm64-v8a/libQt6Core_arm64-v8a.so": "", "lib/arm64-v8a/libstarter_app_arm64-v8a.so": "",
+		"lib/arm64-v8a/libc++_shared.so": "", "classes.dex": "", "res/drawable/icon.xml": "",
+		"AndroidManifest.xml": "", "resources.arsc": ""} {
+		put(filepath.Join(android, filepath.FromSlash(name)), "data")
+	}
+	put(filepath.Join(android, "assets/licenses/licensing.json"), read(t, filepath.Join(app, "licensing/licensing.json")))
+	put(filepath.Join(android, "assets/licenses/build-info.json"),
+		`{"name": "sample", "version": "0.1.0", "qt_version": "6.12.1", "system": "Android"}`)
+	apk := filepath.Join(parent, "sample.apk")
+	zipDirectory(t, android, apk)
+	staged := stage
+	stage = apk
+	passes(false, "components: android-libraries, application, ndk-runtime, qt")
+	fails(true, "relink_url")
+	fails(true, "ndk-runtime")
+	left, err := filepath.Glob(apk + ".unpacked-*")
+	if err != nil || len(left) != 0 {
+		t.Errorf("unpacked files left behind: %v %v", left, err)
+	}
+	stage = staged
 	msvc := add("bin/vcruntime140.dll", "data")
 	fails(true, "review the redistribution terms of msvc-runtime")
 	config["reviewed_runtimes"] = []string{"msvc-runtime"}
@@ -169,4 +247,52 @@ func TestLicenseCheckOnAStagedPackage(t *testing.T) {
 	fails(true, "copyright holder")
 	os.Remove(filepath.Join(notices, "QT-NOTICE.md"))
 	fails(false, "missing notice: QT-NOTICE.md")
+}
+
+func zipDirectory(t *testing.T, directory, output string) {
+	t.Helper()
+	file, err := os.Create(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	archive := zip.NewWriter(file)
+	if err := archive.AddFS(os.DirFS(directory)); err != nil {
+		t.Fatal(err)
+	}
+	if err := archive.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLicensingChoices(t *testing.T) {
+	for _, choice := range []struct {
+		license, qt, holder string
+		clause              bool
+		notice              string
+	}{
+		{"proprietary", "lgpl", `A "B" Org`, true, "Lesser General Public License"},
+		{"proprietary", "commercial", "Org", false, "commercial license"},
+		{"mit", "lgpl", "", false, "Lesser General Public License"},
+	} {
+		o := options(t.TempDir(), "sample")
+		o.License, o.QtLicense, o.CopyrightHolder = choice.license, choice.qt, choice.holder
+		app := generate(t, o)
+		var settings map[string]any
+		if err := json.Unmarshal([]byte(read(t, filepath.Join(app, "licensing/licensing.json"))), &settings); err != nil {
+			t.Fatal(err)
+		}
+		if settings["copyright_holder"] != choice.holder || settings["app_license"] == "" {
+			t.Errorf("recorded %v", settings)
+		}
+		if got := strings.Contains(read(t, filepath.Join(app, "LICENSE")), "Qt under the GNU LGPL"); got != choice.clause {
+			t.Errorf("%s/%s: Qt clause is %v", choice.license, choice.qt, got)
+		}
+		contains(t, read(t, filepath.Join(app, "licensing/QT-NOTICE.md")), choice.notice)
+	}
+	o := options(t.TempDir(), "sample")
+	o.QtLicense = "free"
+	if _, err := Generate(appkit.Files, o); err == nil {
+		t.Error("an unknown Qt license was accepted")
+	}
 }

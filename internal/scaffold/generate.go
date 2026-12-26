@@ -27,8 +27,9 @@ var templateFiles = []string{
 	"CMakePresets.json", "README.md.in", "THIRD_PARTY.md", "app.desktop.in",
 	"app/Backend.cpp", "app/Backend.h", "app/Main.qml.in", "app/icon.svg",
 	"app/main.cpp.in", "licensing/GPL-3.0-only.txt", "licensing/LGPL-3.0-only.txt",
-	"licensing/QT-NOTICE.md", "licensing/build-info.json.in", "licensing/licensing.json.in",
-	"packaging/licenses.cmake", "tests/state_tests.cpp", "tests/window_tests.cpp.in",
+	"licensing/REPLACING-QT.md", "licensing/build-info.json.in", "licensing/licensing.json.in",
+	"app/AboutInfo.cpp", "app/AboutInfo.h", "app/AboutDialog.qml",
+	"packaging/licenses.cmake", "packaging/trim.cmake", "tests/state_tests.cpp", "tests/window_tests.cpp.in",
 	"packaging/check.cmake.in", "packaging/arch/PKGBUILD.in",
 	"packaging/macos/Info.plist.in", "packaging/macos/icon.icns",
 	"packaging/windows/app.rc.in", "packaging/windows/icon.ico", "packaging/windows/installer.nsi.in",
@@ -153,6 +154,12 @@ func Generate(files fs.FS, o Options) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("license must be mit or proprietary, not %q", o.License)
 	}
+	if o.QtLicense == "" {
+		o.QtLicense = "lgpl"
+	}
+	if _, ok := qtLicenses[o.QtLicense]; !ok {
+		return "", fmt.Errorf("Qt license must be lgpl or commercial, not %q", o.QtLicense)
+	}
 	platforms, err := SelectPlatforms(o.Platforms)
 	if err != nil {
 		return "", err
@@ -164,6 +171,14 @@ func Generate(files fs.FS, o Options) (string, error) {
 	snapshot, err := LoadSnapshot(files)
 	if err != nil {
 		return "", err
+	}
+	substitutions["LGPL_CLAUSE"] = ""
+	if o.License == "proprietary" && o.QtLicense == "lgpl" {
+		clause, err := fs.ReadFile(files, path.Join(templates, "licensing/LGPL-TERMS.txt"))
+		if err != nil {
+			return "", err
+		}
+		substitutions["LGPL_CLAUSE"] = strings.ReplaceAll(string(clause), "\r\n", "\n")
 	}
 	return publish(o.Parent, o.Slug, func(tree string) error {
 		for _, entry := range templateFiles {
@@ -198,6 +213,23 @@ func Generate(files fs.FS, o Options) (string, error) {
 		}
 		if err := addPlatforms(files, tree, platforms, substitutions); err != nil {
 			return err
+		}
+		// Each has a fixed destination; the source depends on the choices.
+		notice := "licensing/QT-NOTICE.md"
+		if o.QtLicense == "commercial" {
+			notice = "licensing/QT-NOTICE.commercial.md"
+		}
+		for source, output := range map[string]string{
+			notice:              "licensing/QT-NOTICE.md",
+			"app/i18n/de.ts.in": "app/i18n/" + o.Slug + "_de.ts",
+		} {
+			data, err := fs.ReadFile(files, path.Join(templates, source))
+			if err != nil {
+				return err
+			}
+			if err := write(filepath.Join(tree, filepath.FromSlash(output)), data, 0o666); err != nil {
+				return err
+			}
 		}
 		data, err := render(files, path.Join(templates, license[1]), substitutions)
 		if err != nil {

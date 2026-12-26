@@ -5,10 +5,24 @@ set(ios_notices
     "${CMAKE_CURRENT_SOURCE_DIR}/licensing/QT-NOTICE.md"
     "${CMAKE_CURRENT_SOURCE_DIR}/licensing/LGPL-3.0-only.txt"
     "${CMAKE_CURRENT_SOURCE_DIR}/licensing/GPL-3.0-only.txt"
-    "${CMAKE_CURRENT_SOURCE_DIR}/licensing/licensing.json")
+    "${CMAKE_CURRENT_SOURCE_DIR}/licensing/licensing.json"
+    "${CMAKE_CURRENT_SOURCE_DIR}/licensing/REPLACING-QT.md"
+    "${CMAKE_CURRENT_BINARY_DIR}/build-info.json")
+# Xcode keeps file names, so the toolkit's are copied to the names the check expects.
+foreach(name LICENSE manifest.json)
+    set(copy "${CMAKE_CURRENT_BINARY_DIR}/notices/NativeAppKit-${name}")
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/third_party/native-app-kit/${name}" "${copy}" COPYONLY)
+    list(APPEND ios_notices "${copy}")
+endforeach()
 target_sources(starter_app PRIVATE "${ios_assets}" ${ios_notices})
 set_source_files_properties("${ios_assets}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 set_source_files_properties(${ios_notices} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/licenses)
+file(GLOB qt_third_party "${CMAKE_CURRENT_SOURCE_DIR}/licensing/qt-third-party/*")
+if(qt_third_party)
+    target_sources(starter_app PRIVATE ${qt_third_party})
+    set_source_files_properties(${qt_third_party} PROPERTIES
+        MACOSX_PACKAGE_LOCATION Resources/licenses/qt-third-party)
+endif()
 # Qt's iOS plist shows the product name on the home screen.
 set_target_properties(starter_app PROPERTIES
     OUTPUT_NAME "@NAK_SLUG@"

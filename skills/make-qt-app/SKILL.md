@@ -34,7 +34,8 @@ description: Scaffold and build a local-first, compiled C++20 and Qt Quick deskt
    share the backend and QML; follow the README's Android or iOS section.
    A generated iOS starter has only been built and launched on the Simulator, so
    claim no more than you have checked.
-   The license check does not inspect mobile packages.
+   Mobile packages need their own notices and a relink kit; see the generated
+   `THIRD_PARTY.md`.
 
    The command stages output and refuses an existing destination. For an
    existing project, read its own `AGENTS.md` and edit the app directly.
@@ -53,12 +54,15 @@ description: Scaffold and build a local-first, compiled C++20 and Qt Quick deskt
    unsigned macOS DMG and unsigned Windows ZIP/installer commands and a native
    CI matrix. Record actual platforms and artifacts verified, and review the
    notices before redistribution.
-   New apps are proprietary by default. Ask who holds the copyright and which
-   license the app has (`--copyright-holder`, `--license mit|proprietary`); do
-   not choose for the user. Keep `licensing/licensing.json` and
-   `THIRD_PARTY.md` current, and run
-   `cmake -P packaging/licenses.cmake -- check <stage> --release` before any
-   distribution. A pass is not legal clearance.
+   New apps are proprietary by default and use Qt under the LGPL. Ask who holds
+   the copyright, which license the app has and whether the user bought a
+   commercial Qt license (`--copyright-holder`, `--license mit|proprietary`,
+   `--qt-license lgpl|commercial`); do not choose for them. Keep
+   `licensing/licensing.json` and `THIRD_PARTY.md` current. Before any
+   distribution run `app-kit-for-qt license <project>` and follow the next steps
+   it lists with the user. Never fill in `legal_review`, `reviewed_runtimes` or
+   a source address yourself: those record what a person did. A passing
+   `check --release` is not legal clearance.
    If the user asks for a real local install, confirm the destination and use
    the verified build with `cmake --install out/build/dev --prefix <approved-prefix>`.
    Ask before installing dependencies or changing desktop settings. Commit,

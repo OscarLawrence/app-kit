@@ -24,6 +24,10 @@ commands:
   new <slug> --display-name NAME   generate a project in an existing parent directory
   install-skill --skills-dir PATH  install the skill into an existing skills directory
   doctor [--platforms LIST]        check the tools and SDKs needed to build
+  license [PROJECT]                explain a project's licensing state and what a release needs
+  qt-notices [PROJECT]             collect Qt's third-party notices for a staged package
+  source-offer --sources DIR       make the page that offers your Qt source
+  relink-kit --build DIR           collect what users need to relink with their own Qt
   verify-snapshot                  verify the bundled toolkit sources
   version                          print the CLI and toolkit versions
 
@@ -32,7 +36,8 @@ Run "app-kit-for-qt <command> --help" for its options.
 
 type usageError struct{ error }
 
-// parse accepts flags before and after positional arguments.
+// parse accepts flags before and after positional arguments. A wanted argument
+// in brackets may be left out.
 func parse(flags *flag.FlagSet, args []string, wanted ...string) ([]string, error) {
 	var positional []string
 	flags.SetOutput(io.Discard)
@@ -52,7 +57,13 @@ func parse(flags *flag.FlagSet, args []string, wanted ...string) ([]string, erro
 		positional = append(positional, flags.Arg(0))
 		args = flags.Args()[1:]
 	}
-	if len(positional) != len(wanted) {
+	required := 0
+	for _, name := range wanted {
+		if !strings.HasPrefix(name, "[") {
+			required++
+		}
+	}
+	if len(positional) < required || len(positional) > len(wanted) {
 		return nil, usageError{fmt.Errorf("%s takes %d argument(s), got %d", flags.Name(), len(wanted), len(positional))}
 	}
 	return positional, nil
@@ -78,6 +89,7 @@ func run(args []string) error {
 		flags.StringVar(&o.QMLURI, "qml-uri", "", "application QML namespace (default: App.<slug with underscores>)")
 		flags.StringVar(&o.License, "license", "proprietary", "license of the new application: proprietary or mit")
 		flags.StringVar(&o.CopyrightHolder, "copyright-holder", "", "name written into the application LICENSE")
+		flags.StringVar(&o.QtLicense, "qt-license", "lgpl", "Qt license you use: lgpl or commercial")
 		flags.StringVar(&o.Platforms, "platforms", "desktop", "comma-separated targets: desktop (required), android, ios")
 		flags.StringVar(&o.Parent, "parent", ".", "existing directory to create the project in")
 		positional, err := parse(flags, args, "<slug>")
@@ -98,6 +110,13 @@ func run(args []string) error {
 			return usageError{errors.New("--display-name is required")}
 		}
 		o.Slug = positional[0]
+		if interactive() {
+			set := map[string]bool{}
+			flags.Visit(func(f *flag.Flag) { set[f.Name] = true })
+			if err := askLicensing(os.Stdin, os.Stderr, &o, set); err != nil {
+				return err
+			}
+		}
 		destination, err := scaffold.Generate(appkit.Files, o)
 		if err != nil {
 			return err
@@ -132,6 +151,14 @@ func run(args []string) error {
 		if !doctor.Run(os.Stdout, doctor.Host(), selected) {
 			return errors.New("required tools or SDKs are missing")
 		}
+	case "license":
+		return runLicense(flags, args)
+	case "qt-notices":
+		return runQtNotices(flags, args)
+	case "source-offer":
+		return runSourceOffer(flags, args)
+	case "relink-kit":
+		return runRelinkKit(flags, args)
 	case "verify-snapshot", "version":
 		if _, err := parse(flags, args); err != nil {
 			return err

@@ -1,92 +1,122 @@
 # Licensing
 
-Practical guidance for people who build and distribute apps with App Kit for Qt.
+Guidance for people who build and distribute apps with App Kit for Qt.
 **This is not legal advice**, and nothing here or in the tooling makes an app
-automatically compliant. The detailed analysis is in the
-[Qt licensing audit](QT_LICENSING_AUDIT.md).
+compliant. The detailed analysis is in the [Qt licensing audit](QT_LICENSING_AUDIT.md).
 
-## What the kit's license permits
+## The kit's own license
 
-App Kit for Qt's own code, templates, skill, documentation and placeholder icons
-are under the [MIT license](../LICENSE). You may use, change, sell and
-redistribute them, including inside proprietary apps, if you keep the copyright
-and permission notice with copies of the kit's code.
+App Kit for Qt's code, templates, skill, documentation and placeholder icons are
+under the [MIT license](../LICENSE). You may use, change, sell and redistribute
+them, including in proprietary apps, if you keep the copyright and permission
+notice with copies of the kit's code. MIT covers the kit only: not Qt, other
+dependencies or SDKs. A generated app does not inherit it.
 
-MIT covers the kit only. It does not cover Qt, other dependencies or the SDKs.
+## What you decide
 
-## Your app's license
-
-A generated app is yours and does not inherit the kit's license. Choose when
-you generate it:
+`app-kit-for-qt new` asks these when run in a terminal, or takes flags:
 
 ```sh
-tools/scaffold/app-kit-for-qt new sample-tool --display-name "Sample Tool" \
-  --license mit --copyright-holder "Your Name"
+app-kit-for-qt new sample-tool --display-name "Sample Tool" \
+  --copyright-holder "Your Name" --license proprietary --qt-license lgpl
 ```
 
-The default is `--license proprietary` (all rights reserved). For another
-license, replace `LICENSE`, set `app_license` in `licensing/licensing.json` to
-its SPDX identifier and update `license=` in the Arch PKGBUILD. The vendored
-toolkit in `third_party/` keeps its MIT notice whichever you choose.
+### 1. Open-source or proprietary app
 
-| | Open-source app | Proprietary app |
+`--license proprietary` (default, all rights reserved) or `mit`. For another
+license replace `LICENSE`, set `app_license` in `licensing/licensing.json` and
+update `license=` in the Arch PKGBUILD.
+
+### 2. LGPL or commercial Qt
+
+| | Qt under LGPLv3 (`lgpl`) | Commercial Qt (`commercial`) |
 |---|---|---|
-| Qt under LGPLv3 | Your license must be compatible with LGPLv3 and GPLv3 | Possible with dynamic linking if users can replace Qt. Your terms must allow modifying Qt and reverse engineering to debug that |
-| GPL-only Qt modules | Only if your app is distributed under compatible GPL terms. The kit's check rejects them | Not allowed without a commercial Qt license |
-| Static linking (iOS) | Source availability makes relinking straightforward; store terms remain | You would have to supply object files or source to relink. Unresolved |
+| Cost | None | Per developer, from The Qt Company |
+| Open-source app | License must be compatible with LGPLv3 and GPLv3 | Possible, see Qt's terms |
+| Proprietary app | Possible when users can replace Qt; your terms must allow modifying Qt and reverse engineering to debug that | Possible |
+| GPL-only Qt modules | Not for proprietary apps. The check rejects them | Per your commercial license |
+| Source offer, relink, Qt notice | Yes, when your package contains Qt | No. Third-party notices remain |
 
-A commercial Qt license is an alternative from The Qt Company. The kit does not
-require one. Qt's [open-source FAQ](https://www.qt.io/faq/qt-open-source-licensing)
-limits moving a project from open-source to commercial terms, so ask them early
-if you might need it.
+Qt's [open-source FAQ](https://www.qt.io/faq/qt-open-source-licensing) limits
+moving a project from open-source to commercial terms, so decide early. The kit
+does not require a commercial license.
 
-## What you are responsible for
+For a proprietary LGPL app, `new` adds a Qt clause to `LICENSE`. It is a
+template: **have a lawyer review it**.
 
-If you hand an app package to someone, you are its distributor.
+### 3. What each platform allows
 
-- Ship the notices and license texts, and show the Qt notice where your app
-  shows copyright information (for example an About view).
-- When your package contains Qt, offer the source of exactly that Qt from a
-  place **you control**. Qt's FAQ says a link to the Qt Project is not enough.
-  Keep it available as long as the license requires.
-- Let users replace Qt and run the result. Do not add integrity checks, DRM or
-  terms that block it.
-- Include the notices for third-party code inside Qt and for every library,
-  font, icon and asset you add.
-- Accept each SDK and store agreement yourself, and follow runtime
-  redistribution terms such as Microsoft's
-  [Visual C++ redistribution rules](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files),
-  which limit redistribution to licensed Visual Studio users.
-- Consider patents, trademarks and export rules. The kit checks none of them.
+| Platform | Does your package contain Qt? | Can a user replace it? |
+|---|---|---|
+| Linux, system Qt | No | Yes, the system's library |
+| Linux, bundled Qt (`-DNAK_BUNDLE_QT=ON`), AppImage, Flatpak | Yes | Copy libraries into the package |
+| Windows | Yes | Replace DLLs; store (MSIX) packaging is an open question |
+| macOS | Yes | Replace frameworks and re-sign; hardened runtime can block this |
+| Android | Yes | Only by rebuilding from a relink kit and re-signing |
+| iOS | Yes, linked statically | Only by relinking. No demonstrated compliant path for proprietary apps |
 
-## What the kit automates
+## Who does what
 
-Applies to newly generated desktop apps.
-
-| Automated | Still yours |
+| The kit handles | Stays with you |
 |---|---|
-| App license file with your choice and name | Deciding the license |
-| Qt notice, LGPLv3 and GPLv3 texts and toolkit notice in packages | Showing notices in the app |
-| Package inventory, Qt version and linked module list, SPDX 2.3 SBOM | Libraries compiled into a binary, and QML plugins loaded from the system |
-| Failure on unknown files and GPL-only Qt modules | Reading each license, declaring your additions |
-| `--release` gate for holder name, debugging files, source URL, Qt third-party notices and Microsoft runtimes | Hosting source, checking the URL, legal review |
+| App license file, Qt clause template, Qt notice and license texts | Choosing the licenses; having the terms reviewed |
+| `REPLACING-QT.md` and an About view with the notices | Not blocking replaced libraries in your own changes |
+| Trimming debugging, networking and virtual keyboard plugins | Adding back what you use |
+| Qt third-party notices from the SDK SBOM and Qt sources | Reading them; declaring your own components |
+| Source-offer page with checksums and retention guidance | Hosting it under your control and keeping it online |
+| Relink kit (script for Ninja builds; object files for Xcode) | Testing it on the target and hosting it |
+| Package inventory, SBOM, release check for desktop, APK/AAB and iOS `.app` | Runtime and store terms; patents, trademarks, export rules |
 
-`cmake -P packaging/licenses.cmake -- check <package root> --release` is described in
-the generated `THIRD_PARTY.md`. The stage check in CI and the Arch recipe run
-the non-release form. The kit does not remove Windows or macOS debugging
-plugins yet; `--release` fails while they are present.
+The commands and order are in the generated `THIRD_PARTY.md`, under "Preparing
+a release". `app-kit-for-qt license <project>` shows the state and the next
+step for each missing item.
 
-Generated Android and iOS packages include the notice texts, but the check does
-not inspect them. The reference apps have this tooling for their desktop packages. Their Android
-and iOS builds, and the other mobile examples, do not.
+### What the check cannot see
+
+It does not test that a replaced library works, that an address still serves the
+source, that a relink kit relinks, what is compiled into a binary, or whether
+`legal_review` and `reviewed_runtimes` are true. It reads those as statements you
+made.
+
+## When to get legal advice
+
+Before selling a proprietary app, publishing through an app store, linking Qt
+statically, modifying Qt, using a GPL-only module or distributing on behalf of
+others.
+
+## Readiness by platform
+
+Status of the current source on 2026-12-26 (not yet released). "Addressed"
+means handled technically by the tooling, not legally cleared.
+
+| Platform | Tested on target | Artifact checked | Licensing tooling | Legal review | Public distribution |
+|---|---|---|---|---|---|
+| Linux x86-64, system Qt | Yes | Arch package and stage (0.2.0) | Notices, inventory, SBOM | Advisable for proprietary sales | Releases contain no app binaries |
+| Linux x86-64, bundled Qt | Sandbox without Qt, offscreen | Stage, `--release` | Notices, source offer, replacement demonstrated | Needed | Not recommended yet |
+| Windows x86-64 | Hosted runner (0.2.0) | Not rechecked | Trimming untested on Windows | Needed | Not recommended |
+| macOS arm64 | Hosted runner (0.2.0) | Not rechecked | Trimming and re-signing untested on macOS | Needed | Not recommended |
+| Android | Emulator and one phone (earlier) | See [verification](DEVELOPMENT.md#milestone-18-verification) | Notices, check; relink kit untested on Android | Needed | Not recommended |
+| iOS | Simulator only (earlier) | Not rechecked | Xcode relink kit unverified; static Qt | Needed | Not recommended |
+
+See [verification](DEVELOPMENT.md#milestone-18-verification) for exactly what was
+run.
+
+## Open questions
+
+The full list is at the end of
+[ADR 0015](decisions/0015-framework-licensing.md#open-legal-questions). In short:
+the App Store with statically linked Qt; whether installation information is
+owed for app-only mobile distribution; bundled desktop libraries versus supplying
+relink material; and Play App Signing or MSIX signing.
 
 ## Inventory
 
 | Part | License | Shipped in apps |
 |---|---|---|
 | Kit code, templates, icons | MIT | Toolkit code yes; generator no |
-| Qt runtime modules and plugins (list in the [audit](QT_LICENSING_AUDIT.md#qt-components-in-use)) | LGPL-3.0 chosen; GPL and commercial also offered | Windows, macOS, Android, iOS: yes. Linux system packages: no |
+| Qt runtime modules and plugins (list in the [audit](QT_LICENSING_AUDIT.md#qt-components-in-use)) | LGPL-3.0 chosen; GPL and commercial also offered | Windows, macOS, Android, iOS, bundled Linux: yes |
 | Third-party code within Qt | Various, including MPL-2.0 data | With Qt |
+| ICU (Linux Qt SDK) | Unicode-3.0 | Bundled Linux |
 | Fonts | None bundled | — |
 | Linux system libraries | Their own | No; listed in the SBOM comment |
 | MSVC and Direct3D runtimes | Microsoft terms | Windows |
@@ -94,38 +124,8 @@ and iOS builds, and the other mobile examples, do not.
 | NSIS installer stub | zlib/libpng and others ([NSIS license](https://nsis.sourceforge.io/License)) | Windows installer |
 | CMake, Ninja, Make, compilers, Go, aqtinstall, XcodeGen, CI actions, Qt Test and Qt build tools | Their own | No, development only |
 
-No Qt source is modified. No upstream source or assets are imported
+No Qt source is modified by the kit. No upstream source or assets are imported
 ([provenance](UPSTREAM_SOURCES.md)).
-
-## Readiness by platform
-
-Status for 0.2.0 on 2026-12-26. Nothing in licensing changed since 0.1.0.
-"Addressed" means technically handled by the tooling, not legally cleared.
-
-| Platform | Builds | Tested on target | Artifact inspected | Licensing addressed | Legal review | Public distribution |
-|---|---|---|---|---|---|---|
-| Linux x86-64, system Qt | Yes | Yes | Yes: Arch package and stage | Notices, inventory, SBOM | Advisable for proprietary sales | Not published: releases contain no app binaries |
-| Windows x86-64 | Yes (hosted) | Hosted runner only | Yes: stage, ZIP and installed payload pass the check; 12 debugging plugins | Notices and gate; no source hosting, trimming or replacement test | Needed | Not recommended |
-| macOS arm64 | Yes (hosted) | Hosted runner only | Yes: stage and DMG bundle pass the check | As Windows; unsigned, not notarized | Needed | Not recommended |
-| Android | Yes (examples) | Emulator and one phone | Yes, earlier development APK | Not addressed: no generator support, debugging plugins present, no relink kit | Needed | Not recommended |
-| iOS | Simulator and unsigned device build | Simulator only | No | Not addressed: static Qt, no relink path | Needed | Not recommended |
-
-AppImage, Flatpak or any other Linux package that bundles Qt conveys Qt and is
-treated like the Windows row.
-
-## Open questions
-
-The full list is at the end of
-[ADR 0015](decisions/0015-framework-licensing.md#open-legal-questions). In
-short: the App Store with statically linked Qt; whether installation information
-is owed for app-only mobile distribution; bundled desktop libraries versus
-supplying relink material; and Play App Signing or MSIX signing.
-
-## When to get legal advice
-
-Before selling a proprietary app, publishing through an app store, linking Qt
-statically, modifying Qt, using a GPL-only module, or distributing on behalf of
-others.
 
 ## Sources
 
@@ -145,6 +145,7 @@ Checked 2026-12-25; terms change, so check again for each release.
   rights to third-party material, and the agreement takes precedence over the
   developer's EULA. App signing terms were not reviewed.
 - Microsoft Store terms were not reviewed.
+- [Microsoft Visual C++ redistribution rules](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files).
 
 ## CLI executables
 

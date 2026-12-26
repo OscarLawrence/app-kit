@@ -1,0 +1,9 @@
+
+Qt under the GNU LGPL (template clause: HAVE A LAWYER REVIEW IT)
+
+This application uses the Qt framework under the GNU Lesser General Public
+License version 3. Notwithstanding any other term of this agreement, you may
+modify the portions of Qt contained in or used by the application, relink or
+combine the application with a modified version of Qt, and reverse engineer
+the application to the extent needed to debug such modifications. Nothing in
+this agreement restricts rights the LGPL or GPL gives you for Qt.

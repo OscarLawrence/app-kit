@@ -53,6 +53,22 @@ jobs:
           cd out/apps/sample-tool
           cmake --preset ios-simulator
           cmake --build --preset ios-simulator
+      - name: Check the package and a seeded violation
+        run: |
+          cd out/apps/sample-tool
+          app=$(find out/build/ios-simulator -name 'sample-tool.app' -type d | head -n 1)
+          cmake -P packaging/licenses.cmake -- check "$app" --sbom ../../ios-sbom.spdx.json 2>&1 \
+            | tee ../../ios-check.txt
+          if cmake -P packaging/licenses.cmake -- check "$app" --release > ../../ios-release.txt 2>&1; then
+            echo "check --release passed without the developer's values"; exit 1
+          fi
+          grep -q relink_url ../../ios-release.txt
+          cp -R "$app" ../../seeded.app
+          touch ../../seeded.app/mystery.bin
+          if cmake -P packaging/licenses.cmake -- check ../../seeded.app > ../../ios-seeded.txt 2>&1; then
+            echo "the check accepted an unknown file"; exit 1
+          fi
+          grep -q 'unknown file' ../../ios-seeded.txt
       - name: Launch on a Simulator
         run: |
           udid=$(xcrun simctl list devices available -j | jq -r '
@@ -76,3 +92,4 @@ jobs:
           path: |
             out/ios-*.png
             out/ios-*.txt
+            out/ios-*.json

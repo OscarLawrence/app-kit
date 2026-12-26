@@ -1,6 +1,15 @@
 # Status
 
-**Current checkpoint:** Version `0.2.0` was released on 2026-12-26
+**Current checkpoint:** Milestone 18 is implemented and verified locally
+(2026-12-27), not released. Generated apps record their licensing choices, show
+notices in an About view and get commands for Qt notices, the source offer and a
+relink kit; the release check covers desktop and mobile packages
+([ADR 0023](decisions/0023-licensing-setup.md),
+[verification](DEVELOPMENT.md#milestone-18-verification)). A package ran with
+replaced Qt libraries and a generated APK passed the release check. Open: the
+iOS Simulator package check, which needs an approved hosted run.
+
+**Previous checkpoint:** Version `0.2.0` was released on 2026-12-26
 ([release](https://github.com/OscarLawrence/app-kit-for-qt/releases/tag/v0.2.0),
 [verification](DEVELOPMENT.md#020-release-verification)). Milestone 17 is
 complete.

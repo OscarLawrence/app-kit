@@ -85,6 +85,13 @@ The recipe runs CTest during `check()` and stages `/usr` using `DESTDIR`.
 When changing version, update CMake and `pkgver` together and use the new
 artifact name. Keep the emitted checksum with the exact source archive.
 
+### Linux with its own Qt
+
+To distribute outside a package manager, build against a Qt SDK (not the
+system's Qt) with `-DNAK_BUNDLE_QT=ON` and stage as above. This package conveys
+Qt, so the source and notice steps in [licensing](THIRD_PARTY.md) apply. Test it
+on a system without Qt; system libraries such as X11 are still required.
+
 ### macOS arm64
 
 Use native Apple Clang and an arm64-capable Qt SDK. Qt deploys frameworks,
@@ -122,8 +129,10 @@ This temporarily writes to the user profile and registry.
 ## Before redistribution
 
 The app's own license is `@NAK_LICENSE_ID@` (see `LICENSE`). Run
-`cmake -P packaging/licenses.cmake -- check out/stage --release` on the package you
-intend to ship and follow [notices and checks](THIRD_PARTY.md).
+`cmake -P packaging/licenses.cmake -- explain` to see your licensing state and
+what a release still needs, and follow [licensing](THIRD_PARTY.md). Then run
+`cmake -P packaging/licenses.cmake -- check out/stage --release` on each package
+you intend to ship.
 
 Replace the placeholder SVG, ICO and ICNS consistently. Verify the licenses
 and source/notice obligations for the exact Qt and third-party binaries in

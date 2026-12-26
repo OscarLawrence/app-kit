@@ -1,8 +1,11 @@
 {
+  "copyright_holder": @NAK_HOLDER_JSON@,
   "app_license": "@NAK_LICENSE_ID@",
-  "qt_license": "LGPL-3.0-only",
+  "qt_license": "@NAK_QT_LICENSE_ID@",
   "qt_modified": false,
   "qt_source_url": "",
+  "relink_url": "",
   "reviewed_runtimes": [],
+  "legal_review": "",
   "third_party": []
 }

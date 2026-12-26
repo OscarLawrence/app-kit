@@ -1,6 +1,7 @@
 package scaffold
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -17,6 +18,7 @@ import (
 type Options struct {
 	Slug, DisplayName, AppID, QMLURI string
 	License, CopyrightHolder         string
+	QtLicense                        string
 	Platforms, Parent                string
 }
 
@@ -27,6 +29,11 @@ var Platforms = []string{"desktop", "android", "ios"}
 var licenses = map[string][2]string{
 	"proprietary": {"LicenseRef-Proprietary", "LICENSE.proprietary.in"},
 	"mit":         {"MIT", "LICENSE.mit.in"},
+}
+
+var qtLicenses = map[string]string{
+	"lgpl":       "LGPL-3.0-only",
+	"commercial": "LicenseRef-Qt-Commercial",
 }
 
 var (
@@ -138,6 +145,11 @@ func values(o Options, platforms []string) (map[string]string, error) {
 	if !oneLine(holder) {
 		return nil, errors.New("copyright holder must be 1–120 characters on one line without surrounding whitespace")
 	}
+	recorded := o.CopyrightHolder
+	encoded, err := json.Marshal(recorded)
+	if err != nil {
+		return nil, err
+	}
 	domain := slices.Clone(parts[:len(parts)-1])
 	slices.Reverse(domain)
 	mobileBlock := ""
@@ -146,6 +158,8 @@ func values(o Options, platforms []string) (map[string]string, error) {
 	}
 	return map[string]string{
 		"COPYRIGHT_HOLDER": holder,
+		"HOLDER_JSON":      string(encoded),
+		"QT_LICENSE_ID":    qtLicenses[o.QtLicense],
 		"YEAR":             strconv.Itoa(time.Now().Year()),
 		"LICENSE_ID":       licenses[o.License][0],
 		"SLUG":             o.Slug,
