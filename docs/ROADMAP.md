@@ -313,3 +313,42 @@ kit can build.
   and versioning and changelog conventions.
 - Publish, sign or make the repository public only with the owner's
   authorization.
+
+## 18. Licensing guidance and setup — next
+
+Qt's license is complicated. This milestone helps app developers understand
+what they must decide and sets up the mechanical parts for them. It gives no
+legal advice and does not clear any of the
+[open legal questions](decisions/0015-framework-licensing.md#open-legal-questions).
+Follows M17.
+
+- **Plain-language guide.** Rework [licensing](LICENSING.md) and the generated
+  `THIRD_PARTY.md` around the decisions a developer makes: open-source or
+  proprietary app, LGPL or commercial Qt, and what each platform allows.
+  State which duties the kit handles, which stay with the developer, and when
+  to get legal advice. Keep the readiness table and open questions current.
+- **Generator setup.** Let `new` ask for or accept the copyright holder, the
+  app license and the Qt license choice, and record them in
+  `licensing/licensing.json`. Add a command that explains a project's current
+  licensing state and lists what `--release` still needs, with the exact
+  next step for each item. Provide a template terms clause for the LGPL
+  rights, marked for legal review.
+- **Release preparation.** Automate the steps the check now only demands:
+  trim debugging and unused plugins from Windows and macOS packages; copy the
+  Qt third-party notices from the pinned SDK SBOM into
+  `licensing/qt-third-party/` with a reviewed plugin mapping; generate a
+  source-offer page and retention guidance, and a relink kit (app object
+  files, link inputs and instructions) where Qt is static. Apply the check
+  and inventory to Android and iOS packages and to the reference apps.
+- **In-app notice.** Add an accessible, translated About or license view to
+  the template that shows the Qt notice and the app's third-party
+  components. Generate its content from `licensing/licensing.json` and the
+  package inventory.
+- **Acceptance:** a fresh generated desktop app explains its license choice,
+  includes the notice view, and passes `check --release` after the developer
+  supplies only what only they can supply (holder name, source hosting,
+  read runtime terms, legal review). Seeded violations still fail. A desktop
+  package is rebuilt with replaced Qt libraries using only the shipped
+  instructions and runs in a clean environment. Mobile package checks run
+  on Android and the iOS Simulator. Record inspected screenshots, exact
+  commands, results and what remains unverified or legal.

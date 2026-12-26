@@ -11,7 +11,9 @@
   template window tests now allow the intermittent Qt animation timer warning.
   `actions/checkout` v5.1.0 and `actions/upload-artifact` v6.0.0 use Node.js 24;
   `ilammy/msvc-dev-cmd` v1.13.0 is the latest release and still uses Node.js 20.
-- **No milestone is scheduled.** The owner decides what comes next.
+- **Next milestone:** [Milestone 18](ROADMAP.md#18-licensing-guidance-and-setup--next),
+  licensing guidance and setup. The owner requested it on 2026-12-26. It has
+  not started.
 - **Open items:** iOS device checks (deferred from M11) and a licensing or legal
   review before any public app distribution. Hosted macOS arm64 runners had
   capacity limits during the 0.2.0 runs: a queued macOS job was cancelled after
@@ -26,7 +28,7 @@
 
 ```text
 Continue App Kit for Qt on main after the 0.2.0 release. Read AGENTS.md and
-docs/HANDOFF.md, check Git status and history, and run the baseline. Ask me what
-to work on. Ask before tagging, pushes, hosted runs, configuration changes,
-signing or publishing.
+docs/HANDOFF.md, check Git status and history, and run the baseline. Start
+Milestone 18 (licensing guidance and setup) from docs/ROADMAP.md. Ask before
+tagging, pushes, hosted runs, configuration changes, signing or publishing.
 ```

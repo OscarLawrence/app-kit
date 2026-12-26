@@ -10,8 +10,7 @@ timer warning in all window tests and the template, refreshes the snapshot and
 the three reference apps' vendored copies to `0.1.0-git.b2dae69`, and updates two
 pinned actions to Node.js 24. See
 [changes after 0.1.0](DEVELOPMENT.md#changes-after-010-verification) and
-[handoff](HANDOFF.md). No milestone is scheduled; the owner decides the next
-work.
+[handoff](HANDOFF.md). The next scheduled milestone is [Milestone 18](ROADMAP.md#18-licensing-guidance-and-setup--next): licensing guidance and setup.
 
 Milestone 16: the generator and skill installer are a Go CLI with a `doctor`
 command, generated apps use CMake scripts for package checks, and no Python
