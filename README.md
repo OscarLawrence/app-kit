@@ -61,15 +61,17 @@ Apps from the Qt kit also carry a pinned copy of its toolkit. After a change to 
 
 ## Release
 
-`tools/build-cli.sh out/dist <version>` writes the executables for Linux x86-64, macOS arm64 and Windows x86-64 with
-their notices and checksums. The same commit, version and Go toolchain give identical bytes.
+Add a section for the new version at the top of `CHANGELOG.md`, such as `## 0.2.0`, and push it to `main`. When the
+tests pass on Linux, macOS and Windows, CI builds the executables, checks that all systems produced identical files,
+and publishes the release with that section as its notes. A version that is already released is left alone.
 
-1. Require the CI run of the commit to pass on all three systems. Its log shows the Go version to build with.
-2. Tag the commit, for example `git tag -a v0.2.0 -m "App Kit 0.2.0"`, and build with that version from two fresh
-   clones. The checksums must match.
-3. Push the tag and create the GitHub release with the three executables, `SHA256SUMS` and the notices as one archive.
+- Collect changes under `## Unreleased` until then. That section is never released.
+- Before 1.0, a minor version may change commands or generated projects.
+- Never move a tag or replace a released file. Publish a new version instead.
+- If GitHub cancels the macOS job because no machine was free, rerun the failed jobs. The release follows.
 
-Never move a tag or replace a released file. Before 1.0, a minor version may change commands or generated projects.
+`tools/build-cli.sh out/dist <version>` builds the same files locally. The same commit, version and Go toolchain give
+identical bytes.
 
 ## State
 

@@ -1,4 +1,4 @@
-name: Test and build the CLI
+name: Test and release the CLI
 on: [push, pull_request]
 
 permissions:
@@ -34,13 +34,14 @@ jobs:
           test -z "$(gofmt -l .)"
           go vet ./...
           go test ./...
-      # Every runner builds all three targets. Equal checksums in the three logs
-      # show that the executables do not depend on the build host.
+      # Every runner builds all three targets. The release job compares the checksums,
+      # which shows that the executables do not depend on the build host.
       - name: Build the release executables
         run: |
           go version
-          sh tools/build-cli.sh out/dist ci
-          cat out/dist/SHA256SUMS
+          version=$(sh tools/release-notes.sh)
+          sh tools/build-cli.sh out/dist "v$version"
+          tr -d '*' < out/dist/SHA256SUMS | tr -s ' ' | tee out/checksums.txt
       - name: Create an app of each kit with this host's executable
         env:
           BINARY: ${{ matrix.binary }}
@@ -51,3 +52,62 @@ jobs:
             out/skills/make-app/bin/app-kit new "$kit" "probe-$kit" --parent out/apps
             test -f "out/apps/probe-$kit/app-kit.json"
           done
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: checksums-${{ matrix.runner }}
+          path: out/checksums.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  # Publishes the newest version in CHANGELOG.md unless it is already released.
+  release:
+    needs: cli
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    concurrency: release
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Look for a new version
+        id: version
+        run: |
+          version=$(sh tools/release-notes.sh)
+          sh tools/release-notes.sh --notes
+          # A failed request must not look like a missing release.
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/tags" --jq '.[].name')
+          if grep -Fqx "v$version" <<< "$tags"; then
+            echo "v$version is already released."
+          else
+            echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.version.outputs.tag
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build, compare with all three systems and publish
+        if: steps.version.outputs.tag
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          sh tools/build-cli.sh out/dist "$TAG"
+          tr -s ' ' < out/dist/SHA256SUMS > out/checksums.txt
+          gh run download "$GITHUB_RUN_ID" --pattern 'checksums-*' --dir out/checksums
+          files=(out/checksums/*/checksums.txt)
+          test "${#files[@]}" -eq 3
+          for file in "${files[@]}"; do
+            diff <(sort out/checksums.txt) <(sort "$file")
+          done
+          test "$(out/dist/app-kit-linux-amd64 version | head -n 1)" = "app-kit $TAG"
+          tar -czf out/notices.tar.gz -C out/dist notices
+          sh tools/release-notes.sh --notes > out/notes.md
+          printf '\nThe executables are not signed, so macOS and Windows may warn about them.\n' >> out/notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "App Kit ${TAG#v}" --notes-file out/notes.md \
+            out/dist/app-kit-* out/dist/SHA256SUMS out/notices.tar.gz

@@ -1,0 +1,21 @@
+# Changelog
+
+The newest version here is the current one: CI releases it once it is on `main` and all tests pass. See
+[Release](README.md#release).
+
+## 0.1.1
+
+### Changed
+
+- New web apps: `npm run icons` takes any picture, adds the manifest's background color and leaves room for the shapes
+  that Android cuts. Only `icons/icon.svg` needs replacing.
+- New web apps: the browser test steps of the notes example are in `e2e/notes.ts`, so `e2e/fixtures.ts` needs no edits.
+
+### Fixed
+
+- New web apps: the browser tests can serve SVG files.
+
+## 0.1.0
+
+The first release of the shared command line for the web, Qt and GPUI kits: `new`, `doctor`, `install-skill` and the
+Qt licensing commands.

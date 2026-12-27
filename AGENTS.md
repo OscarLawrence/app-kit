@@ -11,3 +11,5 @@ Read `README.md` and `docs/CONTRACT.md` first.
 - Keep dependencies to `golang.org/x/sys`. The CLI makes no network requests.
 - Run `gofmt -l .`, `go vet ./...` and `go test ./...` before committing. After changing a generator or a snapshot,
   also create an app with it, then build and test that app.
+- Record changes that users notice under `## Unreleased` in `CHANGELOG.md`. Turning that into a version number and
+  pushing it to `main` publishes a release, so do it only when the user asks for one.
