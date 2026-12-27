@@ -43,7 +43,8 @@ Browsers allow installing and service workers only over HTTPS or on `localhost`.
 3. In Chrome or Chromium on the computer, open `chrome://inspect/#devices` and allow the connection on the phone.
    Under **Port forwarding**, add port `4173` with the address `localhost:4173` and enable it.
    With `adb` installed, `adb reverse tcp:4173 tcp:4173` does the same.
-4. On the phone, open `http://localhost:4173` in Chrome and choose **Install app** or **Add to Home screen**.
+4. On the phone, open `http://localhost:4173` in Chrome. In its menu, choose the entry for installing, in German
+   **Installieren und Verknüpfung erstellen**, and then **Installieren**.
 
 For everyday use, put the content of `dist/` on any static host with HTTPS. A subfolder works, too. Moving to
 another address means starting with empty data, so save a backup before and load it there.
@@ -98,9 +99,21 @@ server stopped, updating between two builds, export, import and damaged files, f
 and dark, text at 200 %, keyboard use, names for screen readers and the security policy. The unit tests check the
 contrast of all color roles.
 
+On the same day on a DOOGEE Fire 6 with Android 14 and Chrome 159, over USB with `adb reverse`: installing from Chrome's
+menu, starting the installed app without the server, updating it with consent, protected storage, saving and
+loading a backup, the back button, light and dark, and Android's text size setting at 130 %. The screen stayed on
+past the phone's timeout, and the lock came back after leaving the app and returning.
+
+That phone also showed what the browser tests can't:
+
+- Without a file type filter, loading a backup first asks for permission to use the camera.
+- The bar with Android's navigation buttons takes its color from the manifest, which has only one for light and
+  dark. It is dark, because a light bar is glaring at night.
+- Android's file picker may open on an empty list of recent files. The settings therefore name the folder.
+
 Not verified:
 
-- Any real phone, so also installing, the icon on the home screen, safe areas, the phone's text size setting and
-  whether the screen really stays on. The steps for USB above haven't been tried either.
+- Other phones, especially ones with a notch or gesture navigation, where safe areas matter.
+- The port forwarding in `chrome://inspect`, and hosting over HTTPS.
 - Any screen reader. Only the names and roles it would receive were checked.
 - iPhones, Firefox and Safari.

@@ -100,9 +100,12 @@ export function SettingsPage({ data, settings, onChange, onImport, onError, onBa
               {t("Load backup")}
             </button>
           </div>
-          {/* No file type filter: phones may hide a valid file, and every file is checked anyway. */}
+          <p class="muted">{t("You find saved backups in the Downloads folder.")}</p>
+          {/* Without a filter, Android asks for the camera first. With application/octet-stream it
+              lists every photo. */}
           <input
             type="file"
+            accept="application/json,text/plain"
             hidden
             ref={file}
             onChange={(event) => readFile(event.currentTarget)}

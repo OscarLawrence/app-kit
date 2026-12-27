@@ -118,6 +118,8 @@ test("a damaged or newer file changes nothing", async ({ page, site }) => {
   await page.goto(site.url);
   await addNote(page, "Still here");
   await page.getByRole("button", { name: "Settings" }).click();
+  // Without a filter, Chrome on Android asks for permission to use the camera.
+  await expect(page.locator("input[type=file]")).toHaveAttribute("accept", /application\/json/);
   const damaged = {
     app: APP_ID,
     version: 1,

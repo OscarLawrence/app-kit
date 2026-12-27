@@ -25,6 +25,8 @@ export const GERMAN = {
     "Deine Daten liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung und bewahre sie woanders auf.",
   "Save backup": "Sicherung speichern",
   "Load backup": "Sicherung laden",
+  "You find saved backups in the Downloads folder.":
+    "Gespeicherte Sicherungen findest du im Ordner „Downloads“.",
   "The browser protects your data from being cleared automatically.":
     "Der Browser schützt deine Daten davor, automatisch gelöscht zu werden.",
   "The browser may delete your data if space runs short. Save a backup regularly.":
