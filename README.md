@@ -66,8 +66,10 @@ Then change:
 
 1. `APP_ID` in `src/app/data.ts`. It names the database and the backups, so it must stay the same after release.
 2. The name in `public/manifest.webmanifest` and the `<title>` in `index.html`.
-3. `icons/icon.svg`, followed by `npm run icons`.
-4. The rest of `src/app` and its tests: your data, checks, screens and German texts.
+3. `icons/icon.svg`, followed by `npm run icons`. The script adds `background_color` from the manifest behind the
+   picture and leaves room for the shapes that Android cuts.
+4. The rest of `src/app` and its tests: your data, checks, screens and German texts. `e2e/notes.ts` belongs to the
+   example, `e2e/fixtures.ts` to the kit.
 5. This README. Keep `AGENTS.md` and adjust it.
 
 `src/kit` stays as it is. If a fix or something reusable comes up there, bring it back to this repository.

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { addNote, expect, test, visit } from "./fixtures.ts";
+import { expect, test, visit } from "./fixtures.ts";
+import { addNote } from "./notes.ts";
 
 const update = (page: Page) => page.getByRole("button", { name: "Update now" });
 /** Leaving the app and coming back makes it look for a new version. */

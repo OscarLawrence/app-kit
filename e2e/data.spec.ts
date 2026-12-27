@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { APP_ID } from "../src/app/data.ts";
-import { addNote, expect, test } from "./fixtures.ts";
+import { expect, test } from "./fixtures.ts";
+import { addNote } from "./notes.ts";
 
 async function chooseFile(page: Page, text: string) {
   const chooser = page.waitForEvent("filechooser");

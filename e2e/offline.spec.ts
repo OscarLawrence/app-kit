@@ -1,4 +1,5 @@
-import { addNote, expect, test, visit } from "./fixtures.ts";
+import { expect, test, visit } from "./fixtures.ts";
+import { addNote } from "./notes.ts";
 
 test("starts and works offline after the first visit", async ({ page, context, site }) => {
   await visit(page, site.url);

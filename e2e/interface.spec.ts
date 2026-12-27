@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { APP_ID } from "../src/app/data.ts";
-import { addNote, expect, setTextSize, test } from "./fixtures.ts";
+import { expect, setTextSize, test } from "./fixtures.ts";
+import { addNote } from "./notes.ts";
 
 const TEXTS = {
   "de-DE": { settings: "Einstellungen", add: "Neue Notiz", load: "Sicherung laden" },

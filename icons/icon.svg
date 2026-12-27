@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="51 51 410 410">
   <title>App Kit</title>
-  <!-- Android may crop to a circle: keep the picture within 205 units of the center. -->
-  <rect width="512" height="512" fill="#006775" />
+  <!-- Keep the picture within the circle that touches the edges of the viewBox. The background is added later. -->
   <rect x="156" y="136" width="200" height="240" rx="24" fill="#ffffff" />
   <g stroke="#006775" stroke-width="20" stroke-linecap="round">
     <path d="M196 200h120M196 256h120M196 312h64" />
