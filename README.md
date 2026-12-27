@@ -1,0 +1,50 @@
+# App Kit
+
+One command line for several app kits. Each kit uses its own technology. They share the workflow and the principles
+in [docs/CONTRACT.md](docs/CONTRACT.md).
+
+| Kit    | Makes                                                  | Repository                                                        |
+| ------ | ------------------------------------------------------ | ----------------------------------------------------------------- |
+| `pwa`  | installable, offline web apps in TypeScript and Preact | [pwa-app-kit](https://github.com/OscarLawrence/pwa-app-kit)       |
+| `qt`   | native desktop and mobile apps in C++ and Qt Quick     | [app-kit-for-qt](https://github.com/OscarLawrence/app-kit-for-qt) |
+| `gpui` | native Linux desktop apps in Rust and GPUI             | [app-kit-for-gpui](https://github.com/OscarLawrence/app-kit-for-gpui) |
+
+## Use it
+
+Building the CLI needs Go; see `go.mod` for the version. The result is a single executable that carries all kits and
+creates apps without a network.
+
+```sh
+go build -o out/app-kit ./cmd/app-kit
+
+out/app-kit doctor pwa
+out/app-kit new pwa my-app --display-name "My App" --parent ..
+out/app-kit new qt --help            # The options of a kit
+out/app-kit qt                       # The commands that only this kit has
+```
+
+Every new app contains an `app-kit.json` that names its kit and the exact version. Inside the app, `app-kit doctor`
+needs no kit name.
+
+For coding agents, `out/app-kit install-skill --skills-dir <directory>` installs the skill `make-app` with a copy of
+the executable.
+
+## How it works
+
+The kits stay in their own repositories and own their templates. `snapshots/` holds the files that the CLI needs from
+each kit, pinned to a commit and verified by checksum before use. To take over a newer kit:
+
+```sh
+go run ./cmd/pack-kit --kit pwa --source ../pwa-app-kit --ref main
+go test ./...
+```
+
+`pack-kit` reads committed files only. Commit the archive and its manifest together.
+
+## State
+
+`new`, `doctor` and `install-skill` work for all three kits. The CLI comes from App Kit for Qt at commit `a5dd6e2`.
+That kit still contains its own copy, and the files it generates still name the old command: read
+`app-kit-for-qt <command>` as `app-kit qt <command>`, and `app-kit-for-qt doctor` as `app-kit doctor qt`.
+
+Planned, in this order: feedback from apps to their kits, shared design tokens, store preparation. See the contract.

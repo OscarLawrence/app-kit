@@ -1,0 +1,123 @@
+// Package gpui is App Kit for GPUI behind the shared CLI: Rust desktop apps.
+package gpui
+
+import (
+	"flag"
+	"fmt"
+	"io/fs"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/OscarLawrence/app-kit/internal/host"
+	"github.com/OscarLawrence/app-kit/internal/kits/kit"
+	"github.com/OscarLawrence/app-kit/internal/project"
+)
+
+const (
+	templates = "templates/application/"
+	ignored   = "/target/\n/packaging/arch/src/\n/packaging/arch/pkg/\n/packaging/arch/*.pkg.tar.*\n"
+	// The kit's own entry in its lockfile becomes the entry of the app.
+	lockEntry = "[[package]]\nname = \"%s\"\nversion = \"0.1.0\"\ndependencies = ["
+)
+
+// Kit describes the GPUI kit.
+var Kit = kit.Kit{
+	Name:    "gpui",
+	Summary: "native Linux desktop apps in Rust and GPUI",
+	Sources: []string{"Cargo.lock", "kit", "templates/application"},
+	New: func(*flag.FlagSet) func(fs.FS, string) (kit.Fill, error) {
+		return prepare
+	},
+	Doctor: func(*flag.FlagSet) func(*host.Report, host.Environment) error {
+		return doctor
+	},
+}
+
+func prepare(files fs.FS, slug string) (kit.Fill, error) {
+	if err := project.CheckSlug(slug); err != nil {
+		return nil, err
+	}
+	if slices.Contains([]string{"build", "deps", "examples", "incremental"}, slug) {
+		return nil, fmt.Errorf("slug %q is reserved by Cargo", slug)
+	}
+	output := map[string]string{".gitignore": ignored}
+	for source, target := range map[string]string{
+		"Cargo.lock":                                        "Cargo.lock",
+		"kit/appearance.rs":                                 "src/appearance.rs",
+		templates + "Cargo.toml.in":                         "Cargo.toml",
+		templates + "README.md.in":                          "README.md",
+		templates + "src/main.rs":                           "src/main.rs",
+		templates + "packaging/arch/PKGBUILD.in":            "packaging/arch/PKGBUILD",
+		templates + "packaging/arch/application.desktop.in": "packaging/arch/" + slug + ".desktop",
+	} {
+		data, err := fs.ReadFile(files, source)
+		if err != nil {
+			return nil, err
+		}
+		text := string(data)
+		if strings.HasSuffix(source, ".in") {
+			text = strings.ReplaceAll(text, "@PACKAGE_NAME@", slug)
+		}
+		output[target] = text
+	}
+	own := fmt.Sprintf(lockEntry, "gpui-app-kit")
+	if strings.Count(output["Cargo.lock"], own) != 1 {
+		return nil, fmt.Errorf("the kit's Cargo.lock has no single entry for the kit itself")
+	}
+	output["Cargo.lock"] = strings.Replace(output["Cargo.lock"], own, fmt.Sprintf(lockEntry, slug), 1)
+	return func(tree string) error {
+		for name, text := range output {
+			if err := project.Write(filepath.Join(tree, filepath.FromSlash(name)), []byte(text), 0o666); err != nil {
+				return err
+			}
+		}
+		return nil
+	}, nil
+}
+
+func doctor(r *host.Report, env host.Environment) error {
+	r.Section("linux desktop")
+	r.Line(env.OS == "linux" && env.Arch == "amd64", true, "x86-64 Linux", env.OS+" "+env.Arch,
+		"The kit supports only this host so far.")
+	if r.Failed {
+		return nil
+	}
+	rust := "Install Rust 1.100.1 or newer. With rustup, run `rustup update stable`."
+	r.Version(env, "Rust 1.100.1+", "rustc", rust, 1, 100, 1)
+	r.Version(env, "Cargo 1.100.1+", "cargo", rust, 1, 100, 1)
+	r.Tool(env, true, "C compiler", "Install gcc (Arch) or build-essential (Debian).", "cc")
+	r.Tool(env, true, "ar", "Install binutils.", "ar")
+
+	config := env.Getenv("PKG_CONFIG")
+	if config == "" {
+		config = "pkg-config"
+	}
+	_, err := env.Output(config, "--version")
+	r.Line(err == nil, true, "pkg-config", config, "Install pkgconf, and check PKG_CONFIG if it is set.")
+	if err == nil {
+		for _, library := range [][3]string{
+			{"fontconfig", "fontconfig", "libfontconfig1-dev"},
+			{"xcb", "libxcb", "libxcb1-dev"},
+			{"xkbcommon", "libxkbcommon", "libxkbcommon-dev"},
+			{"xkbcommon-x11", "libxkbcommon-x11", "libxkbcommon-x11-dev"},
+			{"wayland-client", "wayland", "libwayland-dev"},
+			{"wayland-cursor", "wayland", "libwayland-dev"},
+		} {
+			version, err := env.Output(config, "--modversion", library[0])
+			detail := strings.TrimSpace(version)
+			if err != nil {
+				detail = "pkg-config cannot find it"
+			}
+			r.Line(err == nil, true, library[0], detail, fmt.Sprintf(
+				"Install %s (Arch) or %s (Debian). For a custom prefix, check PKG_CONFIG_PATH.", library[1], library[2]))
+		}
+	}
+	fonts, err := env.Output("fc-list", "--format=%{family}\n")
+	r.Line(err == nil && strings.TrimSpace(fonts) != "", false, "Desktop fonts", "",
+		"Install the fontconfig tools and a font such as DejaVu Sans before launching.")
+	r.Line(env.Getenv("WAYLAND_DISPLAY") != "" || env.Getenv("DISPLAY") != "", false, "Wayland or X11 session", "",
+		"Launch the app from a desktop session.")
+	r.Line(false, false, "Graphics driver", "not checked", "Launch the generated app to confirm that Vulkan or OpenGL works.")
+	return nil
+}

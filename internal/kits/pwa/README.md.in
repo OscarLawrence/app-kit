@@ -1,0 +1,33 @@
+# @NAME@
+
+An installable web app that keeps its data on the device. Made with App Kit for web apps.
+
+Needs Node.js 24 or newer.
+
+```sh
+npm ci
+npm run dev                                   # Development, without service worker and security policy
+npm run build && npm run preview              # The real app on http://localhost:4173
+npm run check                                 # Lint, types, unit tests and build
+npx playwright install --no-shell chromium    # Once, for the browser tests
+npm run test:browser                          # Production build in Chromium, and new images in screenshots/
+```
+
+## Make it yours
+
+1. Replace the notes example in `src/app` and its tests with your data, checks, screens and German texts.
+2. Replace `icons/icon.svg`, then run `npm run icons`.
+3. Choose a license: add a `LICENSE` file and set `license` in `package.json`. The kit's own code stays under the
+   MIT license in `LICENSE-APP-KIT`. Keep that file.
+4. Adjust `AGENTS.md` to the app.
+
+`src/kit` is the reusable part. Improvements to it belong in the kit's repository, too.
+
+## After the first release
+
+- Never change `APP_ID` in `src/app/data.ts`. It names the database and the backups.
+- When data changes, add a migration to `MIGRATIONS`. If the backup looks different as a result, raise its version
+  and convert older files in `parseBackup`.
+- Moving to another address means starting with empty data. Save a backup before and load it there.
+
+To publish, put the content of `dist/` on any static host with HTTPS. A subfolder works, too.
