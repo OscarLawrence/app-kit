@@ -121,3 +121,5 @@ lockfile, and tests and can be copied outside this checkout.
 See [development](docs/DEVELOPMENT.md) for checks and [handoff](docs/HANDOFF.md)
 for the current checkpoint. The [roadmap](docs/ROADMAP.md) defines the first
 release and the order of work.
+
+App Kit for GPUI is [MIT-licensed](LICENSE). GPUI and other dependencies have their own terms.
