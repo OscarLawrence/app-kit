@@ -1,7 +1,12 @@
 use gpui::{
     App, Bounds, Context, FocusHandle, KeyBinding, TitlebarOptions, Window, WindowBounds,
-    WindowOptions, actions, div, prelude::*, px, rgb, size,
+    WindowOptions, actions, div, prelude::*, px, size,
 };
+
+#[path = "../kit/appearance.rs"]
+mod appearance;
+
+use appearance::Palette;
 
 actions!(counter, [Increment, Reset]);
 
@@ -23,7 +28,8 @@ impl Counter {
 }
 
 impl Render for Counter {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let palette = Palette::for_appearance(window.appearance());
         div()
             .key_context("Counter")
             .track_focus(&self.focus)
@@ -35,8 +41,8 @@ impl Render for Counter {
             .items_center()
             .justify_center()
             .gap_4()
-            .bg(rgb(0x171a20))
-            .text_color(rgb(0xf3f4f6))
+            .bg(palette.background)
+            .text_color(palette.text)
             .child(div().text_size(px(48.0)).child(self.count.to_string()))
             .child(
                 div()
@@ -45,16 +51,16 @@ impl Render for Counter {
                     .rounded_md()
                     .px_5()
                     .py_2()
-                    .bg(rgb(0x96edcc))
-                    .text_color(rgb(0x172b24))
-                    .hover(|style| style.bg(rgb(0xb7f5de)))
+                    .bg(palette.button)
+                    .text_color(palette.button_text)
+                    .hover(|style| style.bg(palette.button_hover))
                     .on_click(cx.listener(|this, _, _, cx| this.increment(cx)))
                     .child("Count"),
             )
             .child(
                 div()
                     .text_sm()
-                    .text_color(rgb(0xc4c9d2))
+                    .text_color(palette.muted_text)
                     .child("Space to count · R to reset"),
             )
     }
@@ -87,6 +93,8 @@ fn main() {
                 cx.new(|cx| {
                     let focus = cx.focus_handle();
                     focus.focus(window, cx);
+                    cx.observe_window_appearance(window, |_, _, cx| cx.notify())
+                        .detach();
                     Counter { count: 0, focus }
                 })
             },
