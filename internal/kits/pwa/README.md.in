@@ -16,7 +16,9 @@ npm run test:browser                          # Production build in Chromium, an
 ## Make it yours
 
 1. Replace the notes example in `src/app` and its tests with your data, checks, screens and German texts.
-2. Replace `icons/icon.svg`, then run `npm run icons`.
+   `e2e/notes.ts` belongs to the example, `e2e/fixtures.ts` to the kit.
+2. Replace `icons/icon.svg`, then run `npm run icons`. The script adds `background_color` from the manifest behind
+   the picture and leaves room for the shapes that Android cuts.
 3. Check `LICENSE`. If you change it, change `license` in `package.json`, too. The kit's own code stays under the
    MIT license in `LICENSE-APP-KIT`. Keep that file.
 4. Adjust `AGENTS.md` to the app.
