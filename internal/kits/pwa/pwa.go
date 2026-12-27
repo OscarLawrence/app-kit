@@ -28,6 +28,8 @@ var Kit = kit.Kit{
 	Sources: []string{".gitignore", "AGENTS.md", "LICENSE", "biome.json", "e2e", "icons", "index.html",
 		"package-lock.json", "package.json", "playwright.config.ts", "public", "scripts", "src", "test",
 		"tsconfig.json", "tsconfig.worker.json", "vite.config.ts"},
+	Owned: []string{"src/kit", "vite.config.ts", "scripts", "e2e/build.ts", "e2e/fixtures.ts", "biome.json",
+		"playwright.config.ts", "tsconfig.json", "tsconfig.worker.json"},
 	New: func(flags *flag.FlagSet) func(fs.FS, kit.App, *kit.Prompt) (kit.Fill, error) {
 		name := flags.String("display-name", "", "name shown to users (default: made from the slug)")
 		return func(files fs.FS, app kit.App, _ *kit.Prompt) (kit.Fill, error) { return prepare(files, app, *name) }

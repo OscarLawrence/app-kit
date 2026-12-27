@@ -94,7 +94,11 @@ func runNew(args []string) error {
 		if err := fill(tree); err != nil {
 			return err
 		}
-		return project.Record{Kit: k.Name, Version: pinned.Version, Commit: pinned.Commit}.Save(tree)
+		record := project.Record{Kit: k.Name, Version: pinned.Version, Commit: pinned.Commit}
+		if err := record.Track(tree, k.Owned); err != nil {
+			return err
+		}
+		return record.Save(tree)
 	})
 	if err != nil {
 		return err

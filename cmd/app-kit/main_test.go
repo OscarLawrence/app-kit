@@ -2,10 +2,12 @@ package main
 
 import (
 	"errors"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -59,6 +61,15 @@ func TestCommandsWorkForEveryKit(t *testing.T) {
 		record, err := project.Find(app)
 		if err != nil || record.Kit != k.Name || record.Version == "" || record.Commit == "" {
 			t.Errorf("%s: %+v, %v", k.Name, record, err)
+		}
+		// A path that the kit no longer has would silently stop being tracked.
+		for _, path := range k.Owned {
+			tracked := slices.ContainsFunc(slices.Collect(maps.Keys(record.Files)), func(name string) bool {
+				return name == path || strings.HasPrefix(name, path+"/")
+			})
+			if !tracked && path != "platforms" { // Only with mobile targets.
+				t.Errorf("%s: nothing recorded for %s", k.Name, path)
+			}
 		}
 		if _, err := os.Stat(filepath.Join(app, "README.md")); err != nil {
 			t.Error(err)

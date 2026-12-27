@@ -17,6 +17,7 @@ var Kit = kit.Kit{
 	Name:    "qt",
 	Summary: "native desktop and mobile apps in C++ and Qt Quick",
 	Sources: []string{"LICENSE", templates, workflow, SnapshotArchive, SnapshotManifest},
+	Owned:   []string{"third_party/native-app-kit", "packaging", "platforms", ".github/workflows"},
 	New: func(flags *flag.FlagSet) func(fs.FS, kit.App, *kit.Prompt) (kit.Fill, error) {
 		var o Options
 		flags.StringVar(&o.DisplayName, "display-name", "", "name shown to users (default: made from the slug)")

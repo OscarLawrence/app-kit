@@ -29,6 +29,7 @@ var Kit = kit.Kit{
 	Name:    "gpui",
 	Summary: "native Linux desktop apps in Rust and GPUI",
 	Sources: []string{"Cargo.lock", "LICENSE", "kit", "templates/application"},
+	Owned:   []string{"src/appearance.rs", "packaging"},
 	New: func(*flag.FlagSet) func(fs.FS, kit.App, *kit.Prompt) (kit.Fill, error) {
 		return prepare
 	},

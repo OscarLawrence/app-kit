@@ -17,7 +17,8 @@ A kit is free in its technology and bound by this contract. Something belongs he
 
 ## The generated app
 
-- `app-kit.json` records the kit, its version and its commit. Commit it with the app.
+- `app-kit.json` records the kit, its version, its commit and the checksums of the files that belong to the kit.
+  Commit it with the app, and don't update the checksums by hand.
 - `README.md` says how to build, test and run the app.
 - Dependencies are pinned, with a lockfile where the technology has one.
 - `LICENSE` holds the license the user chose with `--license` and `--copyright-holder`. A person at a terminal is
@@ -33,11 +34,12 @@ A kit is free in its technology and bound by this contract. Something belongs he
 
 ## Not built yet
 
-**Feedback.** It comes from building apps, not from the people who use them. A record in the app's repository holds
-problems, workarounds and missing features, and a comparison with the pinned kit shows where the app had to change kit
-code. A person approves anything before it leaves the app's repository.
+**Store preparation.** `prepare` checks and packages an app for one store. It waits for the first real app that is
+going to a store.
+
+**Feedback.** It comes from finished apps, not from the people who use them and not from free-form notes. `prepare`
+writes a report from facts: the kit and its version, the store, the kit files the app changed, and the checks that
+failed on the way. A person sees the report and decides whether to send it. It never contains the app's code.
 
 **Design tokens.** Qt and the web kit share roles and colors, GPUI has its own smaller palette. One source should
 produce all three.
-
-**Store preparation.** To be added for the first app that needs it.

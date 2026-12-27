@@ -26,7 +26,8 @@ out/app-kit qt                       # The commands that only this kit has
 `new` asks for the license of the app and the copyright holder. Without a terminal, pass `--license` and
 `--copyright-holder`; the default is proprietary.
 
-Every new app contains an `app-kit.json` that names its kit and the exact version. Inside the app, `app-kit doctor`
+Every new app contains an `app-kit.json` that names its kit and the exact version,
+and holds checksums of the files that belong to the kit. Inside the app, `app-kit doctor`
 needs no kit name.
 
 For coding agents, `out/app-kit install-skill --skills-dir <directory>` installs the skill `make-app` with a copy of
@@ -56,4 +57,5 @@ their notices and checksums. The same commit, version and Go toolchain give iden
 
 `new`, `doctor` and `install-skill` work for all three kits. The CLI comes from App Kit for Qt at commit `a5dd6e2`.
 
-Planned, in this order: feedback from apps to their kits, shared design tokens, store preparation. See the contract.
+Planned: store preparation with the first real app that needs it, a report from it back to the kit, and shared design
+tokens. See the contract.

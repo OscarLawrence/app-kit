@@ -21,6 +21,9 @@ type Kit struct {
 	Name, Summary string
 	// Sources are the paths taken from the kit's repository into its snapshot.
 	Sources []string
+	// Owned are the paths in a new app that belong to the kit. An app should not
+	// need to change them, so a change there says something about the kit.
+	Owned []string
 	// New registers the kit's own flags. After parsing, the returned function
 	// checks all input and prepares the project without writing anything. It may
 	// use the prompt for choices that only this kit has.

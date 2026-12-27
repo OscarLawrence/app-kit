@@ -3,6 +3,9 @@
 package project
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -72,6 +75,43 @@ type Record struct {
 	Kit     string `json:"kit"`
 	Version string `json:"kit_version"`
 	Commit  string `json:"kit_commit"`
+	// Files holds the checksums of the kit's own files as they were created, so
+	// that later changes to them can be found.
+	Files map[string]string `json:"kit_files,omitempty"`
+}
+
+// Digest returns the SHA-256 of a file. Line endings do not count, because Git
+// may convert them.
+func Digest(data []byte) string {
+	sum := sha256.Sum256(bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n")))
+	return hex.EncodeToString(sum[:])
+}
+
+// Track records the files at or below the given paths of a new project. Paths
+// that the project does not have are skipped.
+func (r *Record) Track(tree string, paths []string) error {
+	r.Files = map[string]string{}
+	for _, path := range paths {
+		err := filepath.WalkDir(filepath.Join(tree, filepath.FromSlash(path)), func(file string, entry fs.DirEntry, err error) error {
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			if err != nil || entry.IsDir() {
+				return err
+			}
+			data, err := os.ReadFile(file)
+			if err != nil {
+				return err
+			}
+			name, err := filepath.Rel(tree, file)
+			r.Files[filepath.ToSlash(name)] = Digest(data)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Save writes the record into a new project.
