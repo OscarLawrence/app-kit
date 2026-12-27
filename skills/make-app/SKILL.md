@@ -22,7 +22,8 @@ projects without a network or a checkout. Run it without arguments for its comma
    kit's options. The command never overwrites. Ask the
    user for the license of the app (proprietary or MIT) and the copyright holder, and pass `--license` and
    `--copyright-holder`. Don't choose for them.
-5. **Build the app** by the generated `README.md`, and `AGENTS.md` where there is one. Replace the example with the
+5. **Build the app** by the generated `README.md`, and `AGENTS.md` where there is one. For `qt`, read `qt.md`
+   next to this file first. Replace the example with the
    requested workflow.
 6. **Verify** with the project's own checks, then use the running app and look at it in light and dark. Say what
    you verified and on which system, and what you didn't.

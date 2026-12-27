@@ -158,7 +158,7 @@ func runInstallSkill(args []string) error {
 			return err
 		}
 	}
-	instructions, err := fs.ReadFile(appkit.Files, "skills/"+skillName+"/SKILL.md")
+	instructions, err := fs.Sub(appkit.Files, "skills/"+skillName)
 	if err != nil {
 		return err
 	}
@@ -179,7 +179,7 @@ func runInstallSkill(args []string) error {
 		return fmt.Errorf("destination already exists: %s\nto upgrade, remove that directory and install again", existing)
 	}
 	destination, err := project.Publish(*directory, skillName, func(tree string) error {
-		if err := project.Write(filepath.Join(tree, "SKILL.md"), instructions, 0o666); err != nil {
+		if err := os.CopyFS(tree, instructions); err != nil {
 			return err
 		}
 		return project.Write(filepath.Join(tree, "bin", name), program, 0o777)

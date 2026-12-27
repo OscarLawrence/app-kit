@@ -44,10 +44,16 @@ go test ./...
 
 `pack-kit` reads committed files only. Commit the archive and its manifest together.
 
+Apps from the Qt kit also carry a pinned copy of its toolkit. After a change to `kit/` there, refresh that copy with
+`cmd/pack-qt-toolkit` and commit it in the Qt repository before running `pack-kit`.
+
+## Release
+
+`tools/build-cli.sh out/dist <version>` writes the executables for Linux x86-64, macOS arm64 and Windows x86-64 with
+their notices and checksums. The same commit, version and Go toolchain give identical bytes. Nothing is released yet.
+
 ## State
 
 `new`, `doctor` and `install-skill` work for all three kits. The CLI comes from App Kit for Qt at commit `a5dd6e2`.
-That kit still contains its own copy, and the files it generates still name the old command: read
-`app-kit-for-qt <command>` as `app-kit qt <command>`, and `app-kit-for-qt doctor` as `app-kit doctor qt`.
 
 Planned, in this order: feedback from apps to their kits, shared design tokens, store preparation. See the contract.

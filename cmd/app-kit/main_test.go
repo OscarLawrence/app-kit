@@ -46,8 +46,10 @@ func TestCommandsWorkForEveryKit(t *testing.T) {
 	run(binary, work, 0, "install-skill", "--skills-dir", work)
 	run(binary, work, 1, "install-skill", "--skills-dir", work)
 	installed := filepath.Join(work, "make-app", "bin", name)
-	if _, err := os.Stat(filepath.Join(work, "make-app", "SKILL.md")); err != nil {
-		t.Error(err)
+	for _, file := range []string{"SKILL.md", "qt.md"} {
+		if _, err := os.Stat(filepath.Join(work, "make-app", file)); err != nil {
+			t.Error(err)
+		}
 	}
 
 	for _, k := range kits.All {

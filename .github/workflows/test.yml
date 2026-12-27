@@ -1,0 +1,53 @@
+name: Test and build the CLI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            binary: app-kit-linux-amd64
+          - runner: macos-15
+            binary: app-kit-darwin-arm64
+          - runner: windows-2022
+            binary: app-kit-windows-amd64.exe
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Test
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test ./...
+      # Every runner builds all three targets. Equal checksums in the three logs
+      # show that the executables do not depend on the build host.
+      - name: Build the release executables
+        run: |
+          go version
+          sh tools/build-cli.sh out/dist ci
+          cat out/dist/SHA256SUMS
+      - name: Create an app of each kit with this host's executable
+        env:
+          BINARY: ${{ matrix.binary }}
+        run: |
+          mkdir -p out/skills out/apps
+          "out/dist/$BINARY" install-skill --skills-dir out/skills
+          for kit in pwa qt gpui; do
+            out/skills/make-app/bin/app-kit new "$kit" "probe-$kit" --parent out/apps
+            test -f "out/apps/probe-$kit/app-kit.json"
+          done
