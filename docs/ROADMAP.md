@@ -314,12 +314,11 @@ kit can build.
 - Publish, sign or make the repository public only with the owner's
   authorization.
 
-## 18. Licensing guidance and setup — in progress
+## 18. Licensing guidance and setup — complete
 
 Implemented and verified locally on 2026-12-27
-([verification](DEVELOPMENT.md#milestone-18-verification)). The acceptance
-criteria are met, including the hosted iOS Simulator package check. Open: the
-hosted Windows and macOS build of the new template, after a Windows test fix.
+([verification](DEVELOPMENT.md#milestone-18-verification)), including the
+hosted iOS Simulator package check and the Linux, Windows and macOS build.
 
 Qt's license is complicated. This milestone helps app developers understand
 what they must decide and sets up the mechanical parts for them. It gives no

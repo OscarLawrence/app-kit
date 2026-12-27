@@ -115,12 +115,23 @@ The owner pushed `main` and dispatched the iOS workflow on 2026-12-27.
   and the test is skipped there. That failure stopped the job before the template
   build. macOS was cancelled because no hosted runner picked it up.
 
+### Hosted build at `b15aa51`
+
+[Build, test and package](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/52089090257)
+passed on Linux, Windows 2022 and macOS 15 arm64, including the Go tests, a
+generated app's CTest (2/2) and lint, the stage checks with the license
+inventory (no license warnings), the unsigned DMG, ZIP and installer. Trimming
+removed 16 plugins on Windows and 4 on macOS, where the bundle was re-signed ad
+hoc. The macOS DMG and Windows installer captures were inspected. Windows shows
+MSVC C4702 warnings from Qt headers, as the earlier run did, and the known
+Node.js 20 notice for `ilammy/msvc-dev-cmd`.
+
 ### Not verified
 
-Windows and macOS (the template build, trimming, ad-hoc re-signing, `qt-notices`
-against their SDKs), the Windows fix on Windows itself, the iOS relink kit, an
-AAB, a static Qt, native desktop input in the About view, the German strings by a
-native reviewer, and all legal questions.
+`qt-notices` and `check --release` against the Windows, macOS and iOS SDKs, the
+iOS relink kit, an AAB, a static desktop Qt, the About view on Windows, macOS
+and iOS (the button was seen; the view was not opened), native desktop input in
+that view, the German strings by a native reviewer, and all legal questions.
 
 ## Changes after 0.1.0 verification
 

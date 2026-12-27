@@ -1,13 +1,13 @@
 # Status
 
-**Current checkpoint:** Milestone 18 is implemented and verified locally
-(2026-12-27), not released. Generated apps record their licensing choices, show
+**Current checkpoint:** Milestone 18 is complete (2026-12-27), not released. Generated apps record their licensing choices, show
 notices in an About view and get commands for Qt notices, the source offer and a
 relink kit; the release check covers desktop and mobile packages
 ([ADR 0023](decisions/0023-licensing-setup.md),
 [verification](DEVELOPMENT.md#milestone-18-verification)). A package ran with
-replaced Qt libraries, a generated APK passed the release check and the check
-ran on an iOS Simulator app. Open: the hosted Windows and macOS build.
+replaced Qt libraries, a generated APK passed the release check, the check ran
+on an iOS Simulator app and the hosted desktop build passed on all three
+platforms.
 
 **Previous checkpoint:** Version `0.2.0` was released on 2026-12-26
 ([release](https://github.com/OscarLawrence/app-kit-for-qt/releases/tag/v0.2.0),
@@ -19,7 +19,7 @@ timer warning in all window tests and the template, refreshes the snapshot and
 the three reference apps' vendored copies to `0.1.0-git.b2dae69`, and updates two
 pinned actions to Node.js 24. See
 [changes after 0.1.0](DEVELOPMENT.md#changes-after-010-verification) and
-[handoff](HANDOFF.md). The next scheduled milestone is [Milestone 18](ROADMAP.md#18-licensing-guidance-and-setup--next): licensing guidance and setup.
+[handoff](HANDOFF.md). [Milestone 18](ROADMAP.md#18-licensing-guidance-and-setup--complete), licensing guidance and setup, is complete; no later milestone is scheduled.
 
 Milestone 16: the generator and skill installer are a Go CLI with a `doctor`
 command, generated apps use CMake scripts for package checks, and no Python
