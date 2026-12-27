@@ -4,7 +4,8 @@ A small starter for installable web apps that keep their data on the device. No 
 tracking, and no request to anyone else. It comes with one example, a list of notes, which exercises everything
 below. A new app starts as a copy of this repository.
 
-The sibling kits `qt-app-kit` and `gpui-app-kit` are for native apps. This one shares the Qt kit's design roles
+The sibling kits [for Qt](https://github.com/OscarLawrence/app-kit-for-qt) and
+[for GPUI](https://github.com/OscarLawrence/app-kit-for-gpui) are for native apps. This one shares the Qt kit's design roles
 and working principles, but no code.
 
 ## What it does
