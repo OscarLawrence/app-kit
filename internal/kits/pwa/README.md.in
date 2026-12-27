@@ -17,7 +17,7 @@ npm run test:browser                          # Production build in Chromium, an
 
 1. Replace the notes example in `src/app` and its tests with your data, checks, screens and German texts.
 2. Replace `icons/icon.svg`, then run `npm run icons`.
-3. Choose a license: add a `LICENSE` file and set `license` in `package.json`. The kit's own code stays under the
+3. Check `LICENSE`. If you change it, change `license` in `package.json`, too. The kit's own code stays under the
    MIT license in `LICENSE-APP-KIT`. Keep that file.
 4. Adjust `AGENTS.md` to the app.
 

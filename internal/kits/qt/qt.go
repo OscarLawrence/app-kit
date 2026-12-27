@@ -5,7 +5,6 @@ package qt
 import (
 	"flag"
 	"io/fs"
-	"os"
 
 	"github.com/OscarLawrence/app-kit/internal/host"
 	"github.com/OscarLawrence/app-kit/internal/kits/kit"
@@ -18,23 +17,18 @@ var Kit = kit.Kit{
 	Name:    "qt",
 	Summary: "native desktop and mobile apps in C++ and Qt Quick",
 	Sources: []string{"LICENSE", templates, workflow, SnapshotArchive, SnapshotManifest},
-	New: func(flags *flag.FlagSet) func(fs.FS, string) (kit.Fill, error) {
+	New: func(flags *flag.FlagSet) func(fs.FS, kit.App, *kit.Prompt) (kit.Fill, error) {
 		var o Options
 		flags.StringVar(&o.DisplayName, "display-name", "", "name shown to users (default: made from the slug)")
 		flags.StringVar(&o.AppID, "app-id", "", "reverse-DNS identifier (default: dev.nativeappkit.<slug with underscores>)")
 		flags.StringVar(&o.QMLURI, "qml-uri", "", "application QML namespace (default: App.<slug with underscores>)")
-		flags.StringVar(&o.License, "license", "proprietary", "license of the new application: proprietary or mit")
-		flags.StringVar(&o.CopyrightHolder, "copyright-holder", "", "name written into the application LICENSE")
 		flags.StringVar(&o.QtLicense, "qt-license", "lgpl", "Qt license you use: lgpl or commercial")
 		flags.StringVar(&o.Platforms, "platforms", "desktop", platformsHelp)
-		return func(files fs.FS, slug string) (kit.Fill, error) {
-			o.Slug = slug
-			if interactive() {
-				set := map[string]bool{}
-				flags.Visit(func(f *flag.Flag) { set[f.Name] = true })
-				if err := askLicensing(os.Stdin, os.Stderr, &o, set); err != nil {
-					return nil, err
-				}
+		return func(files fs.FS, app kit.App, prompt *kit.Prompt) (kit.Fill, error) {
+			o.Slug, o.License, o.CopyrightHolder = app.Slug, app.License, app.Holder
+			if err := prompt.Ask("qt-license", "Qt license you use: lgpl (free, with duties) or commercial (bought)", "lgpl",
+				&o.QtLicense); err != nil {
+				return nil, err
 			}
 			return prepare(files, o)
 		}

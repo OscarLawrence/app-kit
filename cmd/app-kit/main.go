@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -62,6 +63,8 @@ func runNew(args []string) error {
 	}
 	flags := flag.NewFlagSet("new "+k.Name, flag.ContinueOnError)
 	parent := flags.String("parent", ".", "existing directory to create the project in")
+	var app kit.App
+	app.Flags(flags)
 	prepare := k.New(flags)
 	positional, err := kit.Parse(flags, args, "<slug>")
 	if err != nil {
@@ -71,11 +74,23 @@ func runNew(args []string) error {
 	if err != nil {
 		return err
 	}
-	fill, err := prepare(files, positional[0])
+	app.Slug = positional[0]
+	if err := project.CheckSlug(app.Slug); err != nil {
+		return err
+	}
+	var input io.Reader
+	if kit.Interactive() {
+		input = os.Stdin
+	}
+	prompt := kit.NewPrompt(input, os.Stderr, flags)
+	if err := app.Ask(prompt); err != nil {
+		return err
+	}
+	fill, err := prepare(files, app, prompt)
 	if err != nil {
 		return err
 	}
-	destination, err := project.Publish(*parent, positional[0], func(tree string) error {
+	destination, err := project.Publish(*parent, app.Slug, func(tree string) error {
 		if err := fill(tree); err != nil {
 			return err
 		}
@@ -85,6 +100,9 @@ func runNew(args []string) error {
 		return err
 	}
 	fmt.Println(destination)
+	if app.Holder == "" {
+		fmt.Fprintf(os.Stderr, "License: %s, without a copyright holder. Put the name into LICENSE.\n", app.License)
+	}
 	return nil
 }
 

@@ -23,6 +23,9 @@ out/app-kit new qt --help            # The options of a kit
 out/app-kit qt                       # The commands that only this kit has
 ```
 
+`new` asks for the license of the app and the copyright holder. Without a terminal, pass `--license` and
+`--copyright-holder`; the default is proprietary.
+
 Every new app contains an `app-kit.json` that names its kit and the exact version. Inside the app, `app-kit doctor`
 needs no kit name.
 

@@ -1,65 +1,15 @@
 package qt
 
 import (
-	"bufio"
-	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 
 	"github.com/OscarLawrence/app-kit/internal/kits/kit"
 	"github.com/OscarLawrence/app-kit/internal/kits/qt/release"
 )
-
-// interactive reports whether a person is likely to answer questions.
-func interactive() bool {
-	for _, file := range []*os.File{os.Stdin, os.Stderr} {
-		info, err := file.Stat()
-		if err != nil || info.Mode()&os.ModeCharDevice == 0 {
-			return false
-		}
-	}
-	// The null device is a character device too.
-	info, err := os.Stdin.Stat()
-	null, nullErr := os.Stat(os.DevNull)
-	return err == nil && (nullErr != nil || !os.SameFile(info, null))
-}
-
-// askLicensing asks for the licensing choices that no flag supplied. An empty
-// answer keeps the default.
-func askLicensing(input io.Reader, output io.Writer, o *Options, set map[string]bool) error {
-	lines := bufio.NewScanner(input)
-	ask := func(flagName, question, fallback string, target *string) error {
-		if set[flagName] {
-			return nil
-		}
-		fmt.Fprintf(output, "%s [%s]: ", question, fallback)
-		if !lines.Scan() {
-			if err := lines.Err(); err != nil {
-				return err
-			}
-			return errors.New("input ended while asking about licensing")
-		}
-		if answer := strings.TrimSpace(lines.Text()); answer != "" {
-			*target = answer
-		}
-		return nil
-	}
-	fmt.Fprintln(output, "Licensing choices (docs: LICENSING.md). This is not legal advice.")
-	if err := ask("copyright-holder", "Copyright holder (your name or company)", "set later",
-		&o.CopyrightHolder); err != nil {
-		return err
-	}
-	if err := ask("license", "License of your app: proprietary or mit", "proprietary", &o.License); err != nil {
-		return err
-	}
-	return ask("qt-license", "Qt license you use: lgpl (free, with duties) or commercial (bought)", "lgpl",
-		&o.QtLicense)
-}
 
 func runLicense(flags *flag.FlagSet, args []string) error {
 	stage := flags.String("stage", "", "installed package to inspect")

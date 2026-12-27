@@ -15,8 +15,11 @@ import (
 )
 
 const (
-	templates = "templates/application/"
-	ignored   = "/target/\n/packaging/arch/src/\n/packaging/arch/pkg/\n/packaging/arch/*.pkg.tar.*\n"
+	templates       = "templates/application/"
+	ignored         = "/target/\n/packaging/arch/src/\n/packaging/arch/pkg/\n/packaging/arch/*.pkg.tar.*\n"
+	installLicenses = `    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" \
+        "$startdir/../../LICENSE" "$startdir/../../LICENSE-APP-KIT"
+`
 	// The kit's own entry in its lockfile becomes the entry of the app.
 	lockEntry = "[[package]]\nname = \"%s\"\nversion = \"0.1.0\"\ndependencies = ["
 )
@@ -25,8 +28,8 @@ const (
 var Kit = kit.Kit{
 	Name:    "gpui",
 	Summary: "native Linux desktop apps in Rust and GPUI",
-	Sources: []string{"Cargo.lock", "kit", "templates/application"},
-	New: func(*flag.FlagSet) func(fs.FS, string) (kit.Fill, error) {
+	Sources: []string{"Cargo.lock", "LICENSE", "kit", "templates/application"},
+	New: func(*flag.FlagSet) func(fs.FS, kit.App, *kit.Prompt) (kit.Fill, error) {
 		return prepare
 	},
 	Doctor: func(*flag.FlagSet) func(*host.Report, host.Environment) error {
@@ -34,16 +37,22 @@ var Kit = kit.Kit{
 	},
 }
 
-func prepare(files fs.FS, slug string) (kit.Fill, error) {
+func prepare(files fs.FS, app kit.App, _ *kit.Prompt) (kit.Fill, error) {
+	slug := app.Slug
 	if err := project.CheckSlug(slug); err != nil {
 		return nil, err
 	}
 	if slices.Contains([]string{"build", "deps", "examples", "incremental"}, slug) {
 		return nil, fmt.Errorf("slug %q is reserved by Cargo", slug)
 	}
-	output := map[string]string{".gitignore": ignored}
+	license, err := app.LicenseText()
+	if err != nil {
+		return nil, err
+	}
+	output := map[string]string{".gitignore": ignored, "LICENSE": license}
 	for source, target := range map[string]string{
 		"Cargo.lock":                                        "Cargo.lock",
+		"LICENSE":                                           kit.KitLicense,
 		"kit/appearance.rs":                                 "src/appearance.rs",
 		templates + "Cargo.toml.in":                         "Cargo.toml",
 		templates + "README.md.in":                          "README.md",
@@ -66,6 +75,21 @@ func prepare(files fs.FS, slug string) (kit.Fill, error) {
 		return nil, fmt.Errorf("the kit's Cargo.lock has no single entry for the kit itself")
 	}
 	output["Cargo.lock"] = strings.Replace(output["Cargo.lock"], own, fmt.Sprintf(lockEntry, slug), 1)
+	cargo, arch := "", "LicenseRef-Proprietary"
+	if app.License == kit.MIT {
+		cargo, arch = "license = \"MIT\"\n", "MIT"
+	}
+	for _, insert := range [][3]string{
+		{"Cargo.toml", "publish = false\n", cargo},
+		{"packaging/arch/PKGBUILD", "arch=('x86_64')\n", "license=('" + arch + "' 'MIT')\n"},
+		{"packaging/arch/PKGBUILD", "package() {\n", installLicenses},
+	} {
+		name, after, text := insert[0], insert[1], insert[2]
+		if strings.Count(output[name], after) != 1 {
+			return nil, fmt.Errorf("the kit's %s has no single line %q", name, strings.TrimSpace(after))
+		}
+		output[name] = strings.Replace(output[name], after, after+text, 1)
+	}
 	return func(tree string) error {
 		for name, text := range output {
 			if err := project.Write(filepath.Join(tree, filepath.FromSlash(name)), []byte(text), 0o666); err != nil {

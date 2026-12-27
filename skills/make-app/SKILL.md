@@ -19,7 +19,9 @@ projects without a network or a checkout. Run it without arguments for its comma
    `pwa` and `qt`, agree on the name shown to users, too.
 3. **Check the machine:** `app-kit doctor <kit>`. Ask before installing anything it reports as missing.
 4. **Create the project:** `app-kit new <kit> <slug> --parent <directory>`. See `app-kit new <kit> --help` for the
-   kit's options. The command never overwrites. Don't choose licenses or copyright holders for the user.
+   kit's options. The command never overwrites. Ask the
+   user for the license of the app (proprietary or MIT) and the copyright holder, and pass `--license` and
+   `--copyright-holder`. Don't choose for them.
 5. **Build the app** by the generated `README.md`, and `AGENTS.md` where there is one. Replace the example with the
    requested workflow.
 6. **Verify** with the project's own checks, then use the running app and look at it in light and dark. Say what

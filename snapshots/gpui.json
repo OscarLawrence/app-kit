@@ -1,11 +1,12 @@
 {
   "format": 1,
   "kit": "gpui",
-  "version": "5b750fe",
-  "commit": "5b750fe5705f8ef136e46ca2afd264e3425e3796",
-  "archive_sha256": "1ee4136ccfde07bf363e049a4de41b4b044859d6aaa81a2282d9e83a8d11d716",
+  "version": "4b579b6",
+  "commit": "4b579b646b1712392d44948c333a8d2603092ceb",
+  "archive_sha256": "926e0ef61e4de0c9165bd830ec7adb185067db09ed9e595c89998aa935dc8933",
   "files": {
     "Cargo.lock": "d89de4b9775e9b07febd56273a83393fbf0fc0377ef0eeb30b5795764451758b",
+    "LICENSE": "e4f89352606a47b3eed79ac1454e8a79dfca36ae8dba2639db4e78672829e217",
     "kit/appearance.rs": "c02650b223e5a6b4fd8c2b33ec918f35ba5391fa4faed1844f2702d91db178cf",
     "templates/application/Cargo.toml.in": "3dbcb36f535a980d135621c6e3773eca379610faed0a6d31862aa4d0f79294e0",
     "templates/application/README.md.in": "d0152814aaac87f20774314884960a2bb7e969ddad8c766ca4ec34e1665fba73",

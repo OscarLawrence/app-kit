@@ -9,6 +9,7 @@ import (
 
 	appkit "github.com/OscarLawrence/app-kit"
 	"github.com/OscarLawrence/app-kit/internal/host"
+	"github.com/OscarLawrence/app-kit/internal/kits/kit"
 	"github.com/OscarLawrence/app-kit/internal/project"
 	"github.com/OscarLawrence/app-kit/internal/snapshot"
 )
@@ -19,11 +20,11 @@ func TestProjectCarriesOnlyItsOwnName(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, slug := range []string{"deps", "Upper", "a--b", "nul"} {
-		if _, err := prepare(files, slug); err == nil {
+		if _, err := prepare(files, kit.App{Slug: slug, License: kit.MIT}, nil); err == nil {
 			t.Errorf("%q was accepted", slug)
 		}
 	}
-	fill, err := prepare(files, "sample-tool")
+	fill, err := prepare(files, kit.App{Slug: "sample-tool", License: kit.MIT, Holder: "Example Org"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,6 +40,12 @@ func TestProjectCarriesOnlyItsOwnName(t *testing.T) {
 		text := string(data)
 		if !strings.Contains(text, "sample-tool") || strings.Contains(text, "gpui-app-kit") || strings.Contains(text, "@PACKAGE_NAME@") {
 			t.Errorf("%s is not personalized", name)
+		}
+	}
+	for name, part := range map[string]string{"Cargo.toml": `license = "MIT"`, "packaging/arch/PKGBUILD": "license=('MIT' 'MIT')",
+		"LICENSE": "Example Org", kit.KitLicense: "MIT License"} {
+		if data, err := os.ReadFile(filepath.Join(app, name)); err != nil || !strings.Contains(string(data), part) {
+			t.Errorf("%s lacks %q: %v", name, part, err)
 		}
 	}
 }

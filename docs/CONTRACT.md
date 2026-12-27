@@ -20,7 +20,8 @@ A kit is free in its technology and bound by this contract. Something belongs he
 - `app-kit.json` records the kit, its version and its commit. Commit it with the app.
 - `README.md` says how to build, test and run the app.
 - Dependencies are pinned, with a lockfile where the technology has one.
-- The app is not given an open source license unless the user chose one. Notices for kit code are kept.
+- `LICENSE` holds the license the user chose with `--license` and `--copyright-holder`. A person at a terminal is
+  asked; otherwise the app is proprietary. Notices for kit code are kept.
 
 ## Principles of the apps
 

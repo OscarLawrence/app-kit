@@ -22,8 +22,9 @@ type Kit struct {
 	// Sources are the paths taken from the kit's repository into its snapshot.
 	Sources []string
 	// New registers the kit's own flags. After parsing, the returned function
-	// checks all input and prepares the project without writing anything.
-	New func(flags *flag.FlagSet) func(files fs.FS, slug string) (Fill, error)
+	// checks all input and prepares the project without writing anything. It may
+	// use the prompt for choices that only this kit has.
+	New func(flags *flag.FlagSet) func(files fs.FS, app App, prompt *Prompt) (Fill, error)
 	// Doctor registers the kit's own flags and returns the checks to run.
 	Doctor func(flags *flag.FlagSet) func(report *host.Report, env host.Environment) error
 	// Commands exist only for this kit: app-kit <kit> <command>.

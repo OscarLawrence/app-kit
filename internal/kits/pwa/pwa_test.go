@@ -11,6 +11,7 @@ import (
 
 	appkit "github.com/OscarLawrence/app-kit"
 	"github.com/OscarLawrence/app-kit/internal/host"
+	"github.com/OscarLawrence/app-kit/internal/kits/kit"
 	"github.com/OscarLawrence/app-kit/internal/project"
 	"github.com/OscarLawrence/app-kit/internal/snapshot"
 )
@@ -26,7 +27,7 @@ func kitFiles(t *testing.T) fs.FS {
 
 func TestProjectGetsItsOwnIdentity(t *testing.T) {
 	name := `Tom's "A&B" <é> $1`
-	fill, err := prepare(kitFiles(t), "my-app", name)
+	fill, err := prepare(kitFiles(t), kit.App{Slug: "my-app", License: kit.Proprietary, Holder: "Example Org"}, name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,8 +63,8 @@ func TestProjectGetsItsOwnIdentity(t *testing.T) {
 	if !strings.Contains(read("LICENSE-APP-KIT"), "MIT License") {
 		t.Error("the kit's license notice is missing")
 	}
-	if _, err := os.Stat(filepath.Join(app, "LICENSE")); err == nil {
-		t.Error("the app was given the kit's license")
+	if !strings.Contains(read("LICENSE"), "Example Org. All rights reserved.") {
+		t.Error("the app's own license is missing")
 	}
 }
 
@@ -81,11 +82,11 @@ func TestChangedKitIsAnError(t *testing.T) {
 		t.Fatal(err)
 	}
 	files["src/app/data.ts"].Data = []byte("export const APP_ID = 'renamed';")
-	if _, err := prepare(files, "my-app", ""); err == nil {
+	if _, err := prepare(files, kit.App{Slug: "my-app", License: kit.MIT}, ""); err == nil {
 		t.Error("a kit without the expected APP_ID was accepted")
 	}
 	delete(files, "src/app/data.ts")
-	if _, err := prepare(files, "my-app", ""); err == nil {
+	if _, err := prepare(files, kit.App{Slug: "my-app", License: kit.MIT}, ""); err == nil {
 		t.Error("a kit without data.ts was accepted")
 	}
 }

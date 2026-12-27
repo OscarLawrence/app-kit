@@ -28,9 +28,9 @@ var Kit = kit.Kit{
 	Sources: []string{".gitignore", "AGENTS.md", "LICENSE", "biome.json", "e2e", "icons", "index.html",
 		"package-lock.json", "package.json", "playwright.config.ts", "public", "scripts", "src", "test",
 		"tsconfig.json", "tsconfig.worker.json", "vite.config.ts"},
-	New: func(flags *flag.FlagSet) func(fs.FS, string) (kit.Fill, error) {
+	New: func(flags *flag.FlagSet) func(fs.FS, kit.App, *kit.Prompt) (kit.Fill, error) {
 		name := flags.String("display-name", "", "name shown to users (default: made from the slug)")
-		return func(files fs.FS, slug string) (kit.Fill, error) { return prepare(files, slug, *name) }
+		return func(files fs.FS, app kit.App, _ *kit.Prompt) (kit.Fill, error) { return prepare(files, app, *name) }
 	},
 	Doctor: func(*flag.FlagSet) func(*host.Report, host.Environment) error {
 		return doctor
@@ -44,11 +44,16 @@ type edit struct {
 
 // prepare copies the kit, which is itself a working app, and gives it a new
 // identity. An edit that no longer fits the kit is an error, not a silent skip.
-func prepare(files fs.FS, slug, displayName string) (kit.Fill, error) {
+func prepare(files fs.FS, app kit.App, displayName string) (kit.Fill, error) {
+	slug := app.Slug
 	if err := project.CheckSlug(slug); err != nil {
 		return nil, err
 	}
 	name, err := project.DisplayName(displayName, slug)
+	if err != nil {
+		return nil, err
+	}
+	licenseText, err := app.LicenseText()
 	if err != nil {
 		return nil, err
 	}
@@ -59,10 +64,13 @@ func prepare(files fs.FS, slug, displayName string) (kit.Fill, error) {
 		return nil, err
 	}
 	quoted := strings.TrimSpace(encoded.String())
-	own, app := `"name": "pwa-app-kit"`, `"name": "`+slug+`"`
-	unlicensed := edit{`"license": "MIT"`, `"license": "UNLICENSED"`, 1}
+	own, renamed := `"name": "pwa-app-kit"`, `"name": "`+slug+`"`
+	license := edit{`"license": "MIT"`, `"license": "UNLICENSED"`, 1}
+	if app.License == kit.MIT {
+		license.new = license.old
+	}
 	edits := map[string][]edit{
-		"package.json": {{own, app, 1}, unlicensed,
+		"package.json": {{own, renamed, 1}, license,
 			{`"description": "Starter for installable, local-first web apps"`, `"description": ` + quoted, 1}},
 		"src/app/data.ts": {{`APP_ID = "pwa-app-kit"`, `APP_ID = "` + slug + `"`, 1}},
 		"index.html":      {{"<title>App Kit</title>", "<title>" + html.EscapeString(name) + "</title>", 1}},
@@ -86,7 +94,7 @@ func prepare(files fs.FS, slug, displayName string) (kit.Fill, error) {
 		}
 		delete(edits, path)
 		if path == "LICENSE" {
-			path = "LICENSE-APP-KIT"
+			path = kit.KitLicense
 		}
 		output[path] = data
 		return nil
@@ -100,11 +108,12 @@ func prepare(files fs.FS, slug, displayName string) (kit.Fill, error) {
 	// Other packages in the lockfile have licenses too, so only its start is edited.
 	lock := string(output["package-lock.json"])
 	head, rest, found := strings.Cut(lock, `"dependencies"`)
-	if !found || strings.Count(head, own) != 2 || strings.Count(head, unlicensed.old) != 1 {
+	if !found || strings.Count(head, own) != 2 || strings.Count(head, license.old) != 1 {
 		return nil, fmt.Errorf("package-lock.json does not start with the kit's own entry")
 	}
-	head = strings.ReplaceAll(strings.ReplaceAll(head, own, app), unlicensed.old, unlicensed.new)
+	head = strings.ReplaceAll(strings.ReplaceAll(head, own, renamed), license.old, license.new)
 	output["package-lock.json"] = []byte(head + `"dependencies"` + rest)
+	output["LICENSE"] = []byte(licenseText)
 	output["README.md"] = []byte(strings.ReplaceAll(readme, "@NAME@", name))
 	return func(tree string) error {
 		for path, data := range output {
