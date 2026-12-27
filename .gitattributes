@@ -1,4 +1,4 @@
-# The CLI embeds these sources, so every host must check them out the same way.
+# App Kit embeds these sources, so every host must check them out the same way.
 * text=auto eol=lf
 *.zip binary
 *.png binary

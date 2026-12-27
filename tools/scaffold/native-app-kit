@@ -1,3 +1,0 @@
-#!/bin/sh
-# Compatibility entry point: the tool is now named app-kit-for-qt.
-exec "$(dirname -- "$0")/app-kit-for-qt" "$@"
