@@ -51,13 +51,14 @@ func prepare(files fs.FS, app kit.App, _ *kit.Prompt) (kit.Fill, error) {
 	}
 	output := map[string]string{".gitignore": ignored, "LICENSE": license}
 	for source, target := range map[string]string{
-		"Cargo.lock":                                        "Cargo.lock",
-		"LICENSE":                                           kit.KitLicense,
-		"kit/appearance.rs":                                 "src/appearance.rs",
-		templates + "Cargo.toml.in":                         "Cargo.toml",
-		templates + "README.md.in":                          "README.md",
-		templates + "src/main.rs":                           "src/main.rs",
-		templates + "packaging/arch/PKGBUILD.in":            "packaging/arch/PKGBUILD",
+		"Cargo.lock":                             "Cargo.lock",
+		"LICENSE":                                kit.KitLicense,
+		"kit/appearance.rs":                      "src/appearance.rs",
+		templates + "Cargo.toml.in":              "Cargo.toml",
+		templates + "README.md.in":               "README.md",
+		templates + "src/main.rs":                "src/main.rs",
+		templates + "packaging/arch/PKGBUILD.in": "packaging/arch/PKGBUILD",
+
 		templates + "packaging/arch/application.desktop.in": "packaging/arch/" + slug + ".desktop",
 	} {
 		data, err := fs.ReadFile(files, source)
