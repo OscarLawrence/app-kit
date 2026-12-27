@@ -7,18 +7,19 @@ App Kit for Qt is an opinionated development kit for building high-quality Qt ap
 
 The intended targets are **Linux, macOS, Windows, Android and iOS**. Intended does not mean verified, and verified does not mean ready to distribute: see [platform support](docs/PLATFORM_SUPPORT.md) and [licensing](docs/LICENSING.md). The generator targets desktop by default and can add Android and iOS; a generated iOS starter has only been built and launched on the Simulator. Web applications and game development are out of scope.
 
-The current release is 0.2.0: the source and the CLI executables, with no app builds. The [release notes](docs/RELEASE_NOTES.md) list what is supported and the known limitations.
+The current release is 0.2.0: the source and its CLI executables, with no app builds. The [release notes](docs/RELEASE_NOTES.md) list what is supported and the known limitations. Since then, the CLI has moved to [App Kit](https://github.com/OscarLawrence/app-kit), which serves this kit and its siblings for [web apps](https://github.com/OscarLawrence/pwa-app-kit) and [GPUI](https://github.com/OscarLawrence/app-kit-for-gpui).
 
 ## Getting started
 
-You need Go (see `go.mod`), CMake 3.25+, a C++20 compiler and Qt 6.12.1.
+You need Go 1.26 or newer, CMake 3.25+, a C++20 compiler and Qt 6.12.1.
 
 ```sh
-git clone https://github.com/OscarLawrence/app-kit-for-qt.git
-cd app-kit-for-qt
-tools/scaffold/app-kit-for-qt doctor
+git clone https://github.com/OscarLawrence/app-kit.git
+cd app-kit
+go build -o out/app-kit ./cmd/app-kit
+out/app-kit doctor qt
 mkdir -p out/try
-tools/scaffold/app-kit-for-qt new sample-tool --display-name "Sample Tool" --parent out/try
+out/app-kit new qt sample-tool --display-name "Sample Tool" --parent out/try
 cd out/try/sample-tool
 cmake --preset dev
 cmake --build --preset dev
@@ -62,21 +63,18 @@ Use `dev-make` in the commands and launch path if Ninja is unavailable. Qt Lingu
 
 ## Start a standalone app
 
-The `app-kit-for-qt` CLI is a single Go executable that carries the templates and
-pinned toolkit, so a built copy needs no checkout, language runtime or network.
-No binaries are published yet. Build them for Linux x86-64, macOS arm64 and
-Windows x86-64 with `tools/build-cli.sh` (needs Go; see `go.mod`), or run the CLI
-from this checkout, with an existing destination parent:
+The [App Kit](https://github.com/OscarLawrence/app-kit) CLI is a single executable that carries a pinned version of
+this kit's templates and toolkit, so a built copy needs no checkout, language runtime or network. Build it as shown
+above, then create an app in an existing directory:
 
 ```sh
-tools/scaffold/app-kit-for-qt doctor
-tools/scaffold/app-kit-for-qt new sample-tool --display-name "Sample Tool" \
+app-kit doctor qt
+app-kit new qt sample-tool --display-name "Sample Tool" \
   --app-id org.example.SampleTool --qml-uri Example.SampleTool --parent "$HOME/Work"
 ```
 
-On Windows use `go run ./cmd/app-kit-for-qt` in place of the script. `doctor`
-reports missing tools and SDKs; add `--platforms desktop,android,ios` to include
-mobile targets.
+`doctor` reports missing tools and SDKs; add `--platforms desktop,android,ios` to include mobile targets. Changes in
+this repository reach new apps once App Kit pins them.
 
 Add `--platforms desktop,android,ios` for mobile targets that share the same
 backend and QML. Android was built and run on an emulator; iOS only built and launched on the
@@ -89,19 +87,9 @@ capturing and packaging for Linux (Arch), macOS (DMG) and Windows (ZIP and
 per-user installer). The included CI workflow is configured to exercise these
 paths on native runners. Choose a reverse-DNS ID you control before release.
 
-To install the self-contained [make-qt-app](skills/make-qt-app/SKILL.md)
-agent skill, choose an existing skills directory:
-
-```sh
-tools/scaffold/app-kit-for-qt install-skill --skills-dir /path/to/skills
-```
-
-The installer adds `make-qt-app/` with the instructions and a copy of the
-executable. It never overwrites: to upgrade, remove that directory and install
-again. See [Development](docs/DEVELOPMENT.md#generator-and-snapshot-workflow)
-for input rules, snapshot refresh and isolated verification. The
-executables for all three hosts have run on hosted runners; see
-[Milestone 17 verification](docs/DEVELOPMENT.md#milestone-17-verification).
+For coding agents, `app-kit install-skill --skills-dir /path/to/skills` installs the skill `make-app`, which covers all
+kits. It replaces `make-qt-app` from the 0.2.0 executables. See
+[Development](docs/DEVELOPMENT.md#generator-and-snapshot-workflow) for input rules and the snapshot refresh.
 
 ## Project documentation
 

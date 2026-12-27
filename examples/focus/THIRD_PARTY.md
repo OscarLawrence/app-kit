@@ -21,7 +21,7 @@ The fields are in `licensing/licensing.json`.
   runtime terms remain. Qt limits moving an open-source project to commercial
   terms, so ask The Qt Company early.
 
-`cmake -P packaging/licenses.cmake -- explain` (or `app-kit-for-qt license`)
+`cmake -P packaging/licenses.cmake -- explain` (or `app-kit qt license`)
 shows the recorded state and the next step for everything still missing. Add
 `--stage <directory>` to the CLI command, or the directory after `explain`, to
 check a particular package.
@@ -69,7 +69,7 @@ With your app staged in `out/stage`:
 2. Write the notices, then build and stage again so the package carries them:
 
    ```sh
-   app-kit-for-qt qt-notices --stage out/stage --qt <Qt SDK directory> --qt-source <unpacked sources>
+   app-kit qt qt-notices --stage out/stage --qt <Qt SDK directory> --qt-source <unpacked sources>
    # A two-ABI Android package: unzip the APK, pass both SDKs as --qt a,b.
    ```
 
@@ -77,7 +77,7 @@ With your app staged in `out/stage`:
    its address in `qt_source_url`:
 
    ```sh
-   app-kit-for-qt source-offer --sources <archives> --output out/source-offer \
+   app-kit qt source-offer --sources <archives> --output out/source-offer \
      --app "My App" --app-version 1.0 --contact you@example.com
    ```
 
@@ -85,7 +85,7 @@ With your app staged in `out/stage`:
    kit from the release build, test it, host it and set `relink_url`:
 
    ```sh
-   app-kit-for-qt relink-kit --build <build directory> --qt <Qt SDK directory> --output out/relink-kit
+   app-kit qt relink-kit --build <build directory> --qt <Qt SDK directory> --output out/relink-kit
    ```
 
    The Ninja kit relinks with a script. The Xcode kit only collects the object

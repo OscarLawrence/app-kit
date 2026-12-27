@@ -1,5 +1,10 @@
 # Status
 
+**After Milestone 18:** the CLI moved to
+[App Kit](https://github.com/OscarLawrence/app-kit)
+([ADR 0024](decisions/0024-shared-cli.md)). Sections below that mention
+`app-kit-for-qt` commands record earlier states.
+
 **Current checkpoint:** Milestone 18 is complete (2026-12-27), not released. Generated apps record their licensing choices, show
 notices in an About view and get commands for Qt notices, the source offer and a
 relink kit; the release check covers desktop and mobile packages

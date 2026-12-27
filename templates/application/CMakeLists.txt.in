@@ -16,7 +16,7 @@ set_source_files_properties(app/icon.svg PROPERTIES QT_RESOURCE_ALIAS icon.svg)
 set(about_files
     LICENSE licensing/licensing.json licensing/QT-NOTICE.md
     licensing/LGPL-3.0-only.txt licensing/GPL-3.0-only.txt third_party/native-app-kit/LICENSE)
-# Written by `app-kit-for-qt qt-notices`; configure again after it first appears.
+# Written by `app-kit qt qt-notices`; configure again after it first appears.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/licensing/qt-third-party/NOTICES.md")
     list(APPEND about_files licensing/qt-third-party/NOTICES.md)
 endif()

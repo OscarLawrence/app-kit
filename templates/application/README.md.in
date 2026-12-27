@@ -16,7 +16,7 @@ its image plugin, and Qt Test for tests), and Ninja or GNU Make. Point
 not on CMake's default search path. With the SDK installed, configure and build
 can run offline and do not require a separate App Kit for Qt checkout.
 
-If the App Kit CLI is available, `app-kit-for-qt doctor` reports missing tools
+If the App Kit CLI is available, `app-kit doctor qt` reports missing tools
 and how to get them; add `--platforms desktop,android,ios` for mobile targets.
 The project does not need the CLI to build.
 

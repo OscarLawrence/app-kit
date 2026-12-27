@@ -6,6 +6,10 @@
 - **Done:** [Milestone 18](ROADMAP.md#18-licensing-guidance-and-setup--complete)
   ([verification](DEVELOPMENT.md#milestone-18-verification),
   [ADR 0023](decisions/0023-licensing-setup.md)).
+- **Since then:** the CLI, its tests and the agent skill moved to
+  [App Kit](https://github.com/OscarLawrence/app-kit)
+  ([ADR 0024](decisions/0024-shared-cli.md)). `generated-ios.yml` has not run
+  since that change.
 - **Next:** no milestone is planned. Ask the owner what to do.
 - **Open items:** `qt-notices` and `check --release` on Windows, macOS and iOS
   packages, iOS device checks, Android AAB and relink kit, mobile builds of the

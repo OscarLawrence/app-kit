@@ -5,11 +5,10 @@ issue first. Report security problems as described in [SECURITY](SECURITY.md).
 
 ## Set up and check
 
-You need Go (see `go.mod`), CMake 3.25+, a C++20 compiler and Qt 6.12.1. Ninja
+You need CMake 3.25+, a C++20 compiler and Qt 6.12.1. Ninja
 is optional; use the `dev-make` preset without it.
 
 ```sh
-go test ./...
 cmake --preset dev
 cmake --build --preset dev
 ctest --preset dev --output-on-failure --no-tests=error
@@ -20,7 +19,9 @@ More commands are in [Development](docs/DEVELOPMENT.md).
 
 ## Where changes go
 
-- `cmd/`, `internal/`: the CLI. `templates/`, `skills/`: what it writes.
+- `templates/`: what a new app starts with. The CLI that writes it, its tests and the agent skill are in
+  [App Kit](https://github.com/OscarLawrence/app-kit). To check a template change, commit it and run the
+  [generator check](docs/DEVELOPMENT.md#generator-and-snapshot-workflow) there.
 - `kit/`: the shared toolkit. A change reaches generated apps only after the
   [snapshot is refreshed](docs/DEVELOPMENT.md#generator-and-snapshot-workflow).
 - `examples/`: reference apps. Do not edit their `third_party/` directories.

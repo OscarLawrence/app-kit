@@ -17,10 +17,18 @@ Versioning rules are in [Releasing](docs/RELEASING.md#versioning).
 
 ### Changed
 
+- The CLI moved to [App Kit](https://github.com/OscarLawrence/app-kit), which
+  serves several kits. Use `app-kit new qt`, `app-kit doctor qt` and
+  `app-kit qt <command>`. The skill `make-app` replaces `make-qt-app`.
 - `check --release` also requires current Qt notices, `legal_review` and, for
   mobile or static Qt, `relink_url`.
 - Debugging, TLS, network information and virtual keyboard plugins are removed
   from deployed packages. Apps that use HTTPS must keep `tls`.
+
+### Removed
+
+- `app-kit-for-qt`, `make-qt-app`, `tools/build-cli.sh` and the `cli.yml`
+  workflow. The executables of earlier releases keep working.
 
 ## 0.2.0 - 2026-12-26
 

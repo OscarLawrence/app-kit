@@ -79,7 +79,7 @@ CMakeLists.txt, CMakePresets.json   M2: root builds Counter; later shares kit ta
 examples/counter/                 M2: minimal backend, embedded module and tests
 kit/core/, kit/platform/, kit/qml/ M3: reusable targets and adapters
 tests/                            M3+: shared tests and tooling validation; app tests stay with apps
-tools/scaffold/, templates/application/, skills/make-qt-app/  M4
+tools/scaffold/snapshot/, templates/application/  M4: pinned toolkit and starter
 templates/application/packaging/, .github/workflows/  M5: staged distributions and native CI
 examples/focus/                    M6: generated Focus reference app and kit packaging
 examples/{markdown,image-converter}/  M7–8: generator-produced projects

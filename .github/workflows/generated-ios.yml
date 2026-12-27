@@ -40,15 +40,24 @@ jobs:
       - name: Record the toolchain
         run: |
           echo "NAK_IOS_QT=$PWD/out/qt/Qt/$QT_SDK_VERSION" >> "$GITHUB_ENV"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: OscarLawrence/app-kit
+          ref: dddcaf6ac20f47230ef1e38eebb1f08f8ec6d75a
+          path: out/app-kit
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
+          go-version-file: out/app-kit/go.mod
           cache: false
       - name: Generate from the installed skill and build
         run: |
           mkdir -p out/skills out/apps
-          go run ./cmd/app-kit-for-qt install-skill --skills-dir out/skills
-          out/skills/make-qt-app/bin/app-kit-for-qt new sample-tool \
+          kit=$PWD
+          (cd out/app-kit
+            go run ./cmd/pack-kit --kit qt --source "$kit" --ref HEAD
+            go run ./cmd/app-kit install-skill --skills-dir "$kit/out/skills")
+          out/skills/make-app/bin/app-kit new qt sample-tool \
             --display-name "Sample Tool" --platforms desktop,ios --parent out/apps
           cd out/apps/sample-tool
           cmake --preset ios-simulator

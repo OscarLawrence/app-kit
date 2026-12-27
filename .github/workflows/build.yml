@@ -63,20 +63,33 @@ jobs:
             echo 'C:\Program Files (x86)\NSIS' >> "$GITHUB_PATH"
           fi
           echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: hashFiles('cmd/app-kit-for-qt/main.go') != ''
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: hashFiles('templates/application/CMakeLists.txt.in') != ''
         with:
-          go-version-file: go.mod
+          repository: OscarLawrence/app-kit
+          ref: dddcaf6ac20f47230ef1e38eebb1f08f8ec6d75a
+          path: out/app-kit
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: hashFiles('templates/application/CMakeLists.txt.in') != ''
+        with:
+          go-version-file: out/app-kit/go.mod
           cache: false
       - name: Generate the app when running in App Kit for Qt
         id: app
         run: |
           source=.
-          if [[ -f cmd/app-kit-for-qt/main.go ]]; then
-            go test ./...
+          if [[ -f templates/application/CMakeLists.txt.in ]]; then
+            kit=$PWD
             mkdir -p out/ci
-            go run ./cmd/app-kit-for-qt new packaging-probe --display-name "Packaging Probe" \
-              --app-id org.example.Packaging_Probe --parent out/ci
+            # The Linux container runs as another user than the one owning the checkout.
+            git config --global --add safe.directory '*'
+            cd out/app-kit
+            go run ./cmd/pack-kit --kit qt --source "$kit" --ref HEAD
+            go test ./...
+            go run ./cmd/app-kit new qt packaging-probe --display-name "Packaging Probe" \
+              --app-id org.example.Packaging_Probe --parent "$kit/out/ci"
+            cd "$kit"
             source=out/ci/packaging-probe
             git -C "$source" init
             git -C "$source" add .

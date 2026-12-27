@@ -175,17 +175,17 @@ function(nak_release_needs config license_text components qt_notices system stat
     nak_json(source_url "${config}" qt_source_url)
     if(NOT commercial AND (modified OR conveys) AND source_url STREQUAL "")
         nak_need("the package conveys Qt: qt_source_url in licensing.json is empty."
-            "host the source of exactly this Qt (app-kit-for-qt source-offer) and record its URL.")
+            "host the source of exactly this Qt (app-kit qt source-offer) and record its URL.")
     endif()
     if(conveys AND NOT qt_notices)
         nak_need("the package conveys Qt: licensing/qt-third-party has no notices."
-            "run app-kit-for-qt qt-notices for this package, rebuild and stage again.")
+            "run app-kit qt qt-notices for this package, rebuild and stage again.")
     endif()
     # Users must be able to relink: mobile systems do not let them swap libraries.
     nak_json(relink_url "${config}" relink_url)
     if(NOT commercial AND conveys AND (system MATCHES "^(Android|iOS)$" OR static) AND relink_url STREQUAL "")
         nak_need("Qt cannot be replaced inside this package: relink_url in licensing.json is empty."
-            "offer a relink kit (app-kit-for-qt relink-kit) and record its URL.")
+            "offer a relink kit (app-kit qt relink-kit) and record its URL.")
     endif()
 
     set(reviewed "")
@@ -367,7 +367,7 @@ function(nak_inspect stage release)
             list(REMOVE_DUPLICATES uncovered)
             list(JOIN uncovered ", " names)
             nak_error("licensing/qt-third-party is out of date, it does not cover: ${names}. "
-                "Next: run app-kit-for-qt qt-notices for this package.")
+                "Next: run app-kit qt qt-notices for this package.")
         endif()
     endif()
     if(errors)

@@ -14,10 +14,10 @@ dependencies or SDKs. A generated app does not inherit it.
 
 ## What you decide
 
-`app-kit-for-qt new` asks these when run in a terminal, or takes flags:
+`app-kit new qt` asks these when run in a terminal, or takes flags:
 
 ```sh
-app-kit-for-qt new sample-tool --display-name "Sample Tool" \
+app-kit new qt sample-tool --display-name "Sample Tool" \
   --copyright-holder "Your Name" --license proprietary --qt-license lgpl
 ```
 
@@ -68,7 +68,7 @@ template: **have a lawyer review it**.
 | Package inventory, SBOM, release check for desktop, APK/AAB and iOS `.app` | Runtime and store terms; patents, trademarks, export rules |
 
 The commands and order are in the generated `THIRD_PARTY.md`, under "Preparing
-a release". `app-kit-for-qt license <project>` shows the state and the next
+a release". `app-kit qt license <project>` shows the state and the next
 step for each missing item.
 
 ### What the check cannot see
@@ -149,7 +149,7 @@ Checked 2026-12-25; terms change, so check again for each release.
 
 ## CLI executables
 
-The `app-kit-for-qt` executables contain the Go runtime and standard library and
+The App Kit executables contain the Go runtime and standard library and
 `golang.org/x/sys` (both BSD-3-Clause), the MIT templates and toolkit snapshot,
 and the GPL and LGPL license texts that generated apps ship. `tools/build-cli.sh`
-writes the notices and checksums beside them; distribute them together.
+in App Kit writes the notices and checksums beside them; distribute them together.
