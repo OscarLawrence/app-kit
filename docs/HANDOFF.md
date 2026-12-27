@@ -1,15 +1,14 @@
-# Handoff: Milestone 18, iOS Simulator check open
+# Handoff: Milestone 18, hosted Windows and macOS build open
 
-- **Repository:** `main` of `OscarLawrence/app-kit-for-qt`, public. Local commits
-  after `74b9b7e` are **not pushed**. Last release: `v0.2.0`.
+- **Repository:** `main` of `OscarLawrence/app-kit-for-qt`, public. `origin/main`
+  is at `64a41fc`; the later Windows fix is **not pushed**. Last release: `v0.2.0`.
 - **Done:** [Milestone 18](ROADMAP.md#18-licensing-guidance-and-setup--in-progress)
-  is implemented and [verified locally](DEVELOPMENT.md#milestone-18-verification)
-  ([ADR 0023](decisions/0023-licensing-setup.md)).
-- **Remaining for M18:** with approval, push and run `generated-ios.yml`, which
-  now checks the iOS `.app` and a seeded violation; read its artifacts; then mark
-  the milestone complete. Expect to adjust file classification for Xcode output.
-- **Note:** pushing `main` also runs `build.yml`, which exercises the new
-  template on Windows and macOS for the first time (plugin trimming, re-signing).
+  acceptance criteria are met, including the iOS Simulator check
+  ([verification](DEVELOPMENT.md#milestone-18-verification),
+  [ADR 0023](decisions/0023-licensing-setup.md)).
+- **Remaining:** with approval, push and read `build.yml` on Windows and macOS.
+  It is the first hosted build of the new template there (plugin trimming,
+  re-signing). Then mark the milestone complete.
 - **Open items:** iOS device checks, Android AAB and relink kit, mobile builds of
   the reference apps with notices, and legal review before any app distribution.
 - **Local tools:** Ninja is in `out/m5/ninja/usr/bin`. Android:
@@ -21,6 +20,7 @@
 ```text
 Continue App Kit for Qt on main. Read AGENTS.md and docs/HANDOFF.md, check Git
 status and history, and run the baseline. Finish Milestone 18: with my approval,
-push and run generated-ios.yml, fix what it finds and close the milestone. Ask
-before pushing, tagging, hosted runs, configuration changes, signing or publishing.
+push, read the Windows and macOS build, fix what it finds and close the
+milestone. Ask before pushing, tagging, hosted runs, configuration changes,
+signing or publishing.
 ```

@@ -317,9 +317,9 @@ kit can build.
 ## 18. Licensing guidance and setup — in progress
 
 Implemented and verified locally on 2026-12-27
-([verification](DEVELOPMENT.md#milestone-18-verification)). One criterion is
-open: the mobile package check on the iOS Simulator needs an approved hosted
-run of `generated-ios.yml`.
+([verification](DEVELOPMENT.md#milestone-18-verification)). The acceptance
+criteria are met, including the hosted iOS Simulator package check. Open: the
+hosted Windows and macOS build of the new template, after a Windows test fix.
 
 Qt's license is complicated. This milestone helps app developers understand
 what they must decide and sets up the mechanical parts for them. It gives no

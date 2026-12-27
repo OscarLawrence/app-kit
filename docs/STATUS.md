@@ -6,8 +6,8 @@ notices in an About view and get commands for Qt notices, the source offer and a
 relink kit; the release check covers desktop and mobile packages
 ([ADR 0023](decisions/0023-licensing-setup.md),
 [verification](DEVELOPMENT.md#milestone-18-verification)). A package ran with
-replaced Qt libraries and a generated APK passed the release check. Open: the
-iOS Simulator package check, which needs an approved hosted run.
+replaced Qt libraries, a generated APK passed the release check and the check
+ran on an iOS Simulator app. Open: the hosted Windows and macOS build.
 
 **Previous checkpoint:** Version `0.2.0` was released on 2026-12-26
 ([release](https://github.com/OscarLawrence/app-kit-for-qt/releases/tag/v0.2.0),

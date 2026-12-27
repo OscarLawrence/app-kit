@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -119,6 +120,11 @@ offering this kit. It has not been verified by App Kit for Qt.
 // RelinkKit collects the application's object code and link inputs into a new
 // directory, so users can relink it with a modified Qt.
 func RelinkKit(o RelinkOptions) error {
+	// The kit is a POSIX shell script, and Windows link commands cannot be
+	// rewritten into one.
+	if runtime.GOOS == "windows" {
+		return errors.New("relink-kit needs a build made on Linux or macOS")
+	}
 	build, err := filepath.Abs(o.Build)
 	if err != nil {
 		return err

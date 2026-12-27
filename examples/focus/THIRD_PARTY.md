@@ -89,7 +89,8 @@ With your app staged in `out/stage`:
    ```
 
    The Ninja kit relinks with a script. The Xcode kit only collects the object
-   files and instructions, and you must verify it on a Mac.
+   files and instructions, and you must verify it on a Mac. Make either kit from a
+   build on Linux or macOS; `relink-kit` does not run on Windows.
 5. Read the runtime terms named by the check and list them in
    `reviewed_runtimes`: `msvc-runtime`, `graphics-runtime`, `ndk-runtime`,
    `android-libraries`.

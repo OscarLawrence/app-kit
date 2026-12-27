@@ -98,12 +98,29 @@ main window at 520x360 and 320x256; Android main and About views; the sandbox
 capture. The notice wrapped badly and left little room at large text at first;
 both were fixed. At 320x256 the view scrolls.
 
+### Hosted runs at `64a41fc`
+
+The owner pushed `main` and dispatched the iOS workflow on 2026-12-27.
+
+- [Generated app (iOS Simulator)](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/52087066404)
+  passed. The check classified the 20 files of the `.app` (application and Qt),
+  `check --release` listed the five missing developer items, and a planted
+  unknown file was rejected. The notices are in `licenses/` and the screenshot
+  shows the app with its About button. This was a Debug Simulator build;
+  `check --release` was not taken to a pass, and `qt-notices
+  --static-modules` was not run against an iOS SDK.
+- [Build, test and package](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/52087009250):
+  Linux passed. Windows failed in `TestRelinkScript`, because `relink-kit` cannot
+  rewrite Windows link commands into its shell script; it now refuses on Windows
+  and the test is skipped there. That failure stopped the job before the template
+  build. macOS was cancelled because no hosted runner picked it up.
+
 ### Not verified
 
-iOS (package check, notice packaging, relink kit), Windows and macOS (trimming,
-ad-hoc re-signing, `qt-notices` against their SDKs), an AAB, a static Qt, the
-hosted workflows (`actionlint` is not installed here), native desktop input in
-the About view, the German strings by a native reviewer, and all legal questions.
+Windows and macOS (the template build, trimming, ad-hoc re-signing, `qt-notices`
+against their SDKs), the Windows fix on Windows itself, the iOS relink kit, an
+AAB, a static Qt, native desktop input in the About view, the German strings by a
+native reviewer, and all legal questions.
 
 ## Changes after 0.1.0 verification
 

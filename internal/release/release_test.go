@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -120,6 +121,9 @@ func TestSourceOffer(t *testing.T) {
 }
 
 func TestRelinkScript(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("relink-kit is refused on Windows")
+	}
 	build, output := t.TempDir(), t.TempDir()
 	put(t, filepath.Join(build, "objects", "main.o"), "object")
 	put(t, filepath.Join(build, "libapp.a"), "archive")
