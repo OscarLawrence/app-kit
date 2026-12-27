@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=@PACKAGE_NAME@
+Exec=/usr/bin/@PACKAGE_NAME@
+Terminal=false

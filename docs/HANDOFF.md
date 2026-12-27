@@ -1,12 +1,181 @@
 # Handoff
 
-## Next kit milestone
+## First-release milestone 2
 
-Implement `doctor` and verify the documented `doctor` → `new` → build,
-test, and launch workflow from a clean Linux environment. The
-[roadmap](ROADMAP.md) defines the first-release acceptance criteria and
-tracks the order of work. The example checks below record what has already
-been verified.
+The generated app includes a local Arch package recipe and a desktop entry
+whose basename matches the GPUI window app ID. The recipe follows App Kit for
+Qt's `packaging/arch` layout and its separate build, check, and installation
+steps. The GPUI recipe builds directly from the generated checkout. It
+disables makepkg's LTO because GCC LTO objects from `wayland-backend` failed
+to link with Rust's LLD in the first package build.
+
+### Disk-backed verification runs
+
+The earlier `gpui-starter.*` and `gpui-arch-verify.*` directories came from
+one-off host checks. The maintained entry point is now
+`scripts/verify-generated-app.sh`. On x86-64 Omarchy 4.6.1, these commands
+used the existing Cargo download cache and clean, per-run build targets:
+
+```sh
+CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 scripts/verify-generated-app.sh starter --run
+CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 scripts/verify-generated-app.sh arch
+```
+
+The starter built and passed its palette test. Hyprland reported
+`xwayland: false`, and the app returned status 0 when closed. The Arch
+check passed the development and release palette tests,
+desktop entry validation, archive inspection, and the lockfile checksum.
+The starter target reached 1.9 GiB on the disk-backed filesystem mounted at
+`/`. The Arch check put its development target, makepkg release target,
+and archive under the same disk-backed `/var/tmp` run parent. Both run
+directories were removed on success.
+
+With an explicit `TMPDIR` override, controlled failures returned 42 for
+the starter and 4 for makepkg. The makepkg failure occurred during
+`build()`, with its staging directory at mode 0111. The runner restored
+owner access to staging and removed the run directory. A controlled
+TERM returned 143 and removed its run directory. Each test preserved a
+sibling file in the override directory. Existing `/tmp` runs were left
+in place. Package installation was covered by the earlier host
+verification below.
+
+### Fresh app and package
+
+The following commands ran on x86-64 Omarchy 4.6.1 on 2026-12-27 with Rust
+1.100.1 and pacman/makepkg 7.1.0.r9.g54d9411-4. The kit's existing Cargo
+cache supplied the dependencies. The source build reused the kit's dev
+target directory, and makepkg used a separate release target directory.
+
+```sh
+kit=$PWD
+CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --offline --bin gpui-app-kit -j 4
+verification=$(mktemp -d /tmp/gpui-arch-verify.XXXXXXXX)
+target/debug/gpui-app-kit new gpui-package-smoke --parent "$verification"
+cd "$verification/gpui-package-smoke"
+sha256sum Cargo.lock > "$verification/lock.sha256"
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=4
+CARGO_TARGET_DIR="$kit/target" cargo build --locked
+CARGO_TARGET_DIR="$kit/target" cargo test --locked
+desktop-file-validate packaging/arch/gpui-package-smoke.desktop
+cd packaging/arch
+CARGO_NET_OFFLINE=true makepkg
+```
+
+The locked source build, palette test, and desktop entry validation passed.
+A separate `CARGO_TARGET_DIR="$kit/target" cargo run --locked` from the generated
+app opened a window with title and class `gpui-package-smoke`. Hyprland
+reported `xwayland: false`, and the source process exited with status 0
+after a compositor close request.
+
+The release build and its palette test passed on the first attempt with LTO
+disabled. The temporary filesystem hit its quota while makepkg wrote the
+archive. After moving the first failed build's artifacts out of `/tmp`, the
+following commands passed from the packaging directory:
+
+```sh
+CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=4 makepkg --force
+archive=$(makepkg --packagelist)
+pacman -Qip "$archive"
+pacman -Qlp "$archive"
+zstd -t "$archive"
+sha256sum "$archive"
+cd ../..
+sha256sum -c ../lock.sha256
+```
+
+The archive was `gpui-package-smoke-0.1.0-1-x86_64.pkg.tar.zst` (10.14 MiB).
+It contained `/usr/bin/gpui-package-smoke` and
+`/usr/share/applications/gpui-package-smoke.desktop`. Archive SHA-256 was
+`e873c3f7529b08a7e00007aa058876d07498c59236072253d1a5fd3d058f6aa2`.
+The generated lockfile checksum matched after the build and packaging steps.
+
+Kit, template, and Focus formatting passed, along with the kit's locked
+offline all-targets check, CLI and Counter builds, and the standalone Focus
+build and four tests.
+
+### Installed native Wayland launch
+
+On the same Omarchy host, `sudo -n pacman -U` required authentication.
+The desktop's authentication prompt authorized the following install from
+`packaging/arch`:
+
+```sh
+archive=$(makepkg --packagelist)
+pkexec /usr/bin/pacman -U --noconfirm "$archive"
+pacman -Qo /usr/bin/gpui-package-smoke /usr/share/applications/gpui-package-smoke.desktop
+desktop-file-validate /usr/share/applications/gpui-package-smoke.desktop
+```
+
+Pacman installed version `0.1.0-1` and reported ownership of both files.
+The desktop entry passed validation. A temporary Python harness ran
+`gio launch /usr/share/applications/gpui-package-smoke.desktop` and queried
+`hyprctl -j clients`. Hyprland 0.57.2 reported one mapped window with title
+and class `gpui-package-smoke` and `xwayland: false`. The client PID's
+`/proc/<pid>/exe` resolved to the installed binary. The harness captured
+the window with `grim -s 1 -g "$geometry" "$capture"` and
+`tesseract "$capture" stdout --psm 11` read `gpui-package-smoke`. It closed
+the window with:
+
+```sh
+hyprctl dispatch "hl.dsp.window.close({ window = \"address:$address\" })"
+```
+
+The harness registered as a child subreaper before running `gio launch`.
+It collected exit status 0 from the compositor's client PID using
+`waitpid` and confirmed the window disappeared. The test package remains
+installed on the host.
+
+Packaging with a cold Cargo cache, other desktop environments, and package
+upgrade and removal remain unverified. Milestone 3 is the installable
+agent skill and its verification outside the kit checkout. See the
+[roadmap](ROADMAP.md).
+
+## First-release milestone 1
+
+The CLI provides a read-only `doctor` check for x86-64 Linux, Rust and Cargo
+1.100.1 or later, the native build tools, and the Wayland and X11 library
+modules used by the scaffold. Font and display checks are advisory. A
+headless run passed. Setting `PKG_CONFIG_LIBDIR=/nonexistent` caused doctor
+to exit with status 1 and print package fixes for each missing module.
+
+### Clean Linux onboarding
+
+Verified on 2026-12-27 in a fresh x86-64 Arch Linux Podman container from
+`docker.io/library/archlinux:base` (image ID `10ce2859f6a2`). The
+container started without a Rust toolchain, Cargo cache, or app build
+artifacts. A source-only copy of the kit was at `/kit`. The app used its
+own manifest, lockfile, and target directory under `/tmp`. Cargo fetched
+dependencies from crates.io.
+
+The container used DejaVu fonts and Mesa's software Vulkan driver. The
+host's Omarchy Hyprland socket was mounted at `/desktop-wayland` for the
+native Wayland launch.
+
+```sh
+pacman -Syu --noconfirm --needed gcc binutils pkgconf fontconfig libxcb libxkbcommon libxkbcommon-x11 wayland rustup ttf-dejavu vulkan-swrast vulkan-icd-loader
+rustup default 1.100.1
+install -d -m 700 /run/gpui-runtime
+export XDG_RUNTIME_DIR=/run/gpui-runtime WAYLAND_DISPLAY=/desktop-wayland
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=4 WGPU_BACKEND=vulkan
+cd /kit
+cargo run --locked -- doctor
+app_parent=$(mktemp -d)
+cargo run --locked -- new sample-tool --parent "$app_parent"
+cd "$app_parent/sample-tool"
+cargo build --locked
+cargo test --locked
+cargo run --locked
+```
+
+All commands passed. The generated light/dark palette test passed. Hyprland
+reported `xwayland: false`, and the window capture showed `sample-tool` in
+the content area. Closing the window returned exit status zero.
+
+On Omarchy, kit and Focus formatting, standalone template formatting, the
+kit's locked all-targets check, CLI and Counter builds, and the standalone
+Focus build and four tests passed. Debian-based prerequisites and the
+starter launch on X11, OpenGL, and hardware Vulkan remain unverified in a
+clean environment.
 
 ## Focus sprint
 

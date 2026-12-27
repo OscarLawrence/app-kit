@@ -39,6 +39,7 @@ fn main() {
                     title: Some(env!("CARGO_PKG_NAME").into()),
                     ..Default::default()
                 }),
+                app_id: Some(env!("CARGO_PKG_NAME").into()),
                 ..Default::default()
             },
             |window, cx| {
@@ -58,4 +59,18 @@ fn main() {
         })
         .detach();
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::appearance::Palette;
+    use gpui::WindowAppearance;
+
+    #[test]
+    fn starter_uses_distinct_light_and_dark_palettes() {
+        let light = Palette::for_appearance(WindowAppearance::Light);
+        let dark = Palette::for_appearance(WindowAppearance::Dark);
+        assert!(light.background.r > dark.background.r);
+        assert!(light.text.r < dark.text.r);
+    }
 }
