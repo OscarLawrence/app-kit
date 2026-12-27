@@ -74,7 +74,7 @@ an explicit iOS branch with `ios_main.cpp` checked private settings and
 background commit, `Counter` bundle metadata, Xcode presets for the split
 Qt 6.12.1 packages, an iOS icon asset catalog and a hosted macOS workflow.
 Approved run
-[51657020942](https://github.com/OscarLawrence/app-kit/actions/runs/51657020942)
+[51657020942](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51657020942)
 at `01baa6b` passed both jobs: iOS Simulator arm64 build, install, cold
 launch, QML/SVG, seeded count 7 restore, tap increment to 8, background save
 of the changed count, restart/resume, Arabic/RTL switch, safe areas,
@@ -92,7 +92,7 @@ text input (Counter has no editable field) remain unverified. See the
 scaffold, snapshot, forced-`IOS` host and Android emulator checks in
 [re-verification](DEVELOPMENT.md#re-verification-after-merging-milestone-10-2026-12-24);
 hosted iOS run
-[51660520343](https://github.com/OscarLawrence/app-kit/actions/runs/51660520343) also passed on the merged tree.
+[51660520343](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51660520343) also passed on the merged tree.
 
 Milestone 9 completed the `0.1.0-dev.1` desktop development source candidate
 (2026-12-24). Linux x86-64 passed the Counter
@@ -100,7 +100,7 @@ baseline, fresh offline generation and build, stage and Arch checks for the
 probe and three reference apps, and a Wayland probe launch by desktop ID.
 Image Converter gained keyboard batch browsing and more legible option
 controls. The approved private hosted run
-[51631512068](https://github.com/OscarLawrence/app-kit/actions/runs/51631512068)
+[51631512068](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51631512068)
 at `21c9a6f` passed all three jobs for a fresh generated probe, including
 native macOS arm64 bundle/DMG checks and Windows x86-64 stage/ZIP/NSIS
 checks. Only `docs/HANDOFF.md` differs between `21c9a6f` and the candidate
@@ -114,9 +114,9 @@ drop/open preview, resize, quality and format conversion with deployed Qt
 plugins, bounded background batches with progress, cancellation and retry,
 atomic non-overwriting outputs, and display-free `formats`/`convert --json`
 commands. Milestone 5.1's
-[fourth private hosted run](https://github.com/OscarLawrence/app-kit/actions/runs/51607477567)
+[fourth private hosted run](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51607477567)
 at `0e8fa42` remains the historical hosted verification; Milestone 9's
-[fifth private hosted run](https://github.com/OscarLawrence/app-kit/actions/runs/51631512068)
+[fifth private hosted run](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51631512068)
 at `21c9a6f` passed the same matrix for the current candidate. There has
 been no hosted run for Focus, Markdown or Image Converter.
 
@@ -173,7 +173,7 @@ Focus and Markdown were generated with the earlier Python generator.
   [Milestone 8 verification](DEVELOPMENT.md#milestone-8-verification) and
   [ADR 0009](decisions/0009-image-converter-batch-conversion.md).
 - Four private hosted runs exercised the generated packaging probe on all
-  three matrix targets. The [fourth run](https://github.com/OscarLawrence/app-kit/actions/runs/51607477567)
+  three matrix targets. The [fourth run](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51607477567)
   at `0e8fa42` passed every job. Linux passed scaffold 4/4, Release build,
   CTest 2/2 (3 passes each, zero skips), QML lint, stage desktop validation
   and capture, Arch source SHA-256 validation, `makepkg check()` 2/2 with no
@@ -188,7 +188,7 @@ Focus and Markdown were generated with the earlier Python generator.
   capture and complete silent uninstall. Inspected all seven captures. See the
   [fourth run evidence](DEVELOPMENT.md#fourth-hosted-run-and-windows-verification).
 - Milestone 9: local `0.1.0-dev.1` source candidate verified on Linux x86-64,
-  then the approved [fifth private hosted run](https://github.com/OscarLawrence/app-kit/actions/runs/51631512068)
+  then the approved [fifth private hosted run](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51631512068)
   at `21c9a6f` passed Linux x86-64, macOS arm64 and Windows x86-64 for a fresh
   generated probe with the same toolkit, generator and workflow as candidate
   `5314d0b` (only `docs/HANDOFF.md` differs). Re-ran the local Counter
@@ -211,7 +211,7 @@ Focus and Markdown were generated with the earlier Python generator.
 ## In progress
 
 - Milestone 11 (iOS, device work deferred): implemented. Approved hosted run
-  [51657020942](https://github.com/OscarLawrence/app-kit/actions/runs/51657020942)
+  [51657020942](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51657020942)
   at `01baa6b` passed both jobs on `macos-15-arm64` (Xcode 16.4, SDK 18.5,
   iPhone 17 Pro simulator iOS 26.2). `ios-simulator` passed arm64
   build/install/launch, seeded count 7 restore, Count tap to 8 with

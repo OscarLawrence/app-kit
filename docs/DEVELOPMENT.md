@@ -1,7 +1,7 @@
 # Development and verification
 
-Links to runs under `OscarLawrence/app-kit` point to an earlier private
-repository and are not publicly readable.
+Older records call this repository `OscarLawrence/app-kit`, its earlier name.
+That name now belongs to the [shared CLI](https://github.com/OscarLawrence/app-kit).
 
 ## App Kit desktop workflow
 
@@ -442,7 +442,7 @@ with `LIGHT_NAVIGATION_BARS` set; its system Settings app does the same.
 ### Hosted iOS run 51677068106
 
 Approved manual run
-[51677068106](https://github.com/OscarLawrence/app-kit/actions/runs/51677068106)
+[51677068106](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51677068106)
 at `d32dcbe`. `ios-device-build` passed: the kit's `.mm` files and the probe
 compiled for `iphoneos`, unsigned. `ios-simulator` built both apps and passed
 Counter's install/launch checks and three XCUITests; inspected launch, dark,
@@ -455,7 +455,7 @@ to `ios.yml` afterwards; that change has not run. Evidence is under
 ### Hosted iOS run 51679430892
 
 Approved Simulator-only run
-[51679430892](https://github.com/OscarLawrence/app-kit/actions/runs/51679430892)
+[51679430892](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51679430892)
 at `efaa4eb`. Counter passed again. The probe ran on iOS for the first time:
 `testRightToLeftAndRotation` passed and four tests failed, so the job failed.
 Screenshots show both permission prompts handled, the denied and scheduled
@@ -470,7 +470,7 @@ passed 4/4 and `all_qmllint` passed.
 ### Hosted iOS run 51682507757
 
 Approved Simulator-only run
-[51682507757](https://github.com/OscarLawrence/app-kit/actions/runs/51682507757)
+[51682507757](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51682507757)
 at `6ccefee`. Counter passed. Probe: keyboard entry and draft restore, the
 allowed background reminder and RTL/rotation passed; status labels are now
 accessible. Denial worked and export reported success, but two tests failed in
@@ -489,7 +489,7 @@ place.
 ### Hosted iOS run 51685119507
 
 Approved Simulator-only run
-[51685119507](https://github.com/OscarLawrence/app-kit/actions/runs/51685119507)
+[51685119507](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51685119507)
 at `63487ed` passed: Counter's three UI tests and all five probe tests
 (keyboard and draft restore after termination, denied reminders with a
 cancelled export, a reminder delivered in the background, export and import
@@ -608,7 +608,7 @@ ignored `out/logs/m11-s2-final-*.log`, `out/logs/m11-s2-host-ios-*.log` and
 
 ### Hosted iOS verification (run 51657020942)
 
-Approved private run [51657020942](https://github.com/OscarLawrence/app-kit/actions/runs/51657020942)
+Approved private run [51657020942](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51657020942)
 at `01baa6bb24c1510801dfd883801abf1f56879dfb` (branch `m11`) completed with
 both jobs successful on `macos-15-arm64` image `20261215.0602`: macOS
 15.8.3 (24H241), Xcode 16.4 (16F6), iPhoneOS/iPhoneSimulator 18.5 SDK
@@ -676,17 +676,17 @@ macOS arm64 capacity notice. No compiler or linker errors.
 Iterations before the passing run (all on branch `m11`, each pushed only the
 iOS workflow):
 
-- [51652233788](https://github.com/OscarLawrence/app-kit/actions/runs/51652233788)
+- [51652233788](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51652233788)
   at `461ac8d`: builds and icon compilation succeeded; both jobs failed my
   new plist check because `CFBundleIconName` lives under
   `CFBundleIcons.CFBundlePrimaryIcon`. Fixed in `920cbf5`; run
-  [51652790264](https://github.com/OscarLawrence/app-kit/actions/runs/51652790264)
+  [51652790264](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51652790264)
   passed the device job and failed UI-project generation because the
   XcodeGen archive was unzipped twice. Fixed in `b5c4cb7`.
-- [51653635169](https://github.com/OscarLawrence/app-kit/actions/runs/51653635169)
+- [51653635169](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51653635169)
   at `b5c4cb7`: tap and RTL tests passed; rotation timed out waiting for
   `app.frame` to become landscape. Run
-  [51655793263](https://github.com/OscarLawrence/app-kit/actions/runs/51655793263)
+  [51655793263](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51655793263)
   at `36f8a77` exported attachments and logged `app.frame` 402×874 beside a
   landscape 874×402 window frame; the PNG buffer stayed 1206×2622 with EXIF
   orientation 8. Fixed in `01baa6b` with window-frame assertions, and
@@ -694,7 +694,7 @@ iOS workflow):
 
 ### Hosted iOS verification (run 51642485106)
 
-Earlier approved private run [51642485106](https://github.com/OscarLawrence/app-kit/actions/runs/51642485106)
+Earlier approved private run [51642485106](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51642485106)
 at `b1a4a0b2c0c7a3d511e5af7cb22de0fecd779379` (branch `m11`) completed with
 two successes on runner `macos-15-arm64` image `20261215.0602.1`: macOS
 15.8.3 (24H241), Xcode 16.4 (build 16F6) and the iPhoneOS/iPhoneSimulator
@@ -723,17 +723,17 @@ notice. No compiler or linker error.
 
 Earlier iOS runs found and fixed three issues:
 
-- [51639596315](https://github.com/OscarLawrence/app-kit/actions/runs/51639596315)
+- [51639596315](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51639596315)
   at `6bdfb43`: both jobs failed during Qt provisioning. The pinned aqt
   revision `7e5a5c3d95cf962cfc2f36c86ffa0d2c07f1a0d4` did not know Qt 6.12's
   split iOS archives and requested
   `ios/qt6_6121/qt6_6121/Updates.xml`. Pinned the newer aqt revision that
   supports `ios_simulator_arm64` and `ios_device`.
-- [51640442456](https://github.com/OscarLawrence/app-kit/actions/runs/51640442456)
+- [51640442456](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51640442456)
   at `10243c9`: both Xcode builds failed in AutoUic because
   `kit/qml/ui_language.h` looked like a generated UI header; disabled
   AUTOUIC and widened the nested `.app` search.
-- [51641222756](https://github.com/OscarLawrence/app-kit/actions/runs/51641222756)
+- [51641222756](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51641222756)
   at `fee9c37`: both jobs passed, but the plist showed display name
   `counter` and only count 0 persistence. Set the iOS product name to
   `Counter`, seeded count 7, added background-save, restart and dark checks,
@@ -774,7 +774,7 @@ handoff documents. On the merged tree, on the Linux host:
   German catalog were not rechecked.
 - A forced-`IOS` host build (`-DIOS=ON`) compiled `ios_main.cpp` and linked
   `Counter`.
-- Approved hosted run [51660520343](https://github.com/OscarLawrence/app-kit/actions/runs/51660520343) at `b8cccbd` (merged tree plus
+- Approved hosted run [51660520343](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51660520343) at `b8cccbd` (merged tree plus
   temporary triggers) passed both iOS jobs on `macos-15-arm64` image
   `20261215.0602.1` with Xcode 16.4: the three XCUITests (tap and background
   save, Arabic/RTL, rotation and safe areas) and the unsigned arm64 device
@@ -1124,10 +1124,10 @@ passed. Scaffold passed 4/4 on Python 3.15.3 and 3.14.10, and
 
 Rechecked `origin` (`https://github.com/OscarLawrence/app-kit.git`),
 `gh repo view OscarLawrence/app-kit` (`PRIVATE`, `ADMIN`) and
-`gh api repos/OscarLawrence/app-kit/actions/permissions` (`enabled: true`,
+`gh api repos/OscarLawrence/app-kit-for-qt/actions/permissions` (`enabled: true`,
 `allowed_actions: all`) before pushing `21c9a6f` (`0e8fa42..21c9a6f`) to the
 private repository. GitHub Actions
-[run 51631512068](https://github.com/OscarLawrence/app-kit/actions/runs/51631512068)
+[run 51631512068](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51631512068)
 completed with three successes. The workflow generated a `packaging-probe`
 from the same pinned snapshot on each runner. Logs, the run JSON, per-job
 logs and downloaded artifacts are under `out/hosted/51631512068/`
@@ -1813,7 +1813,7 @@ that checkpoint.
 The owner confirmed expected included compute and approved one run. After
 rechecking private visibility and Actions policy, pushed local `main` at
 `a6abf34c5a066ed9a102f98628efe680e7388eb6` to the approved private repo.
-GitHub Actions [run 51600536560](https://github.com/OscarLawrence/app-kit/actions/runs/51600536560)
+GitHub Actions [run 51600536560](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51600536560)
 completed with one success and two failures. The workflow generated a
 Packaging Probe with the same `0.1.0-git.7530b84` snapshot on all runners.
 
@@ -1872,7 +1872,7 @@ The updated native jobs first ran in the rerun below.
 
 After approval, rechecked private visibility and Actions policy and pushed
 `4dee9be70f1e46db8030b24723609a94a3c2fe2b`. The
-[second run](https://github.com/OscarLawrence/app-kit/actions/runs/51602091291)
+[second run](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51602091291)
 used the same runner images and pinned kit as the first run. Collected the log
 and artifacts with the same commands and the new run ID under
 `out/hosted/51602091291/`; `watch` exited 1.
@@ -1935,10 +1935,10 @@ with no diagnostics on the workflow. Logs:
 `out/logs/handoff-5db7275-baseline.log`.
 
 Rechecked `gh repo view OscarLawrence/app-kit` (`PRIVATE`, `ADMIN`),
-`gh api repos/OscarLawrence/app-kit/actions/permissions` (`enabled: true`,
+`gh api repos/OscarLawrence/app-kit-for-qt/actions/permissions` (`enabled: true`,
 `allowed_actions: all`) and `origin`. Pushed reviewed `main` from `4dee9be` to
 `5db7275` after approval. GitHub Actions
-[run 51603798551](https://github.com/OscarLawrence/app-kit/actions/runs/51603798551)
+[run 51603798551](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51603798551)
 completed with two successes and one failure. Generated a `packaging-probe`
 from the same snapshot on every runner. `gh run download` needed `TMPDIR`
 inside ignored `out/tmp` because the host `/tmp` quota was full; logs and
@@ -2009,10 +2009,10 @@ with no diagnostics on the workflow. Log:
 
 Rechecked `origin` (`https://github.com/OscarLawrence/app-kit.git`),
 `gh repo view OscarLawrence/app-kit` (`PRIVATE`, `ADMIN`) and
-`gh api repos/OscarLawrence/app-kit/actions/permissions` (`enabled: true`,
+`gh api repos/OscarLawrence/app-kit-for-qt/actions/permissions` (`enabled: true`,
 `allowed_actions: all`) before pushing the approved `0e8fa42` revision to
 private `OscarLawrence/app-kit`. GitHub Actions
-[run 51607477567](https://github.com/OscarLawrence/app-kit/actions/runs/51607477567)
+[run 51607477567](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51607477567)
 completed with three successes. Generated a `packaging-probe` with the same
 pinned snapshot on every runner. Logs, the run JSON, per-job step logs and
 downloaded artifacts are under `out/hosted/51607477567/` (`run.log`,

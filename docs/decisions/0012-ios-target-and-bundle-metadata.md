@@ -2,12 +2,12 @@
 
 **Status:** Accepted — implementation and hosted simulator/unsigned-device
 verification 2026-12-24 on branch `m11`, tested at `01baa6b`. Approved run
-[51657020942](https://github.com/OscarLawrence/app-kit/actions/runs/51657020942)
+[51657020942](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51657020942)
 passed both jobs: XCUITest tap increment and changed-count background save,
 Arabic/RTL switch, safe areas and rotation, no unexpected keyboard, icon and
 localization plist checks, home-screen icon, and an unsigned arm64 device
 build with icon/localization checks. Earlier run
-[51642485106](https://github.com/OscarLawrence/app-kit/actions/runs/51642485106)
+[51642485106](https://github.com/OscarLawrence/app-kit-for-qt/actions/runs/51642485106)
 at `b1a4a0b` passed simulator build/install/launch, QML/SVG, seeded count 7
 restore, resume/restart and dark appearance on `macos-15-arm64` (macOS
 15.8.3, Xcode 16.4, iOS 18.5 SDK, iPhone 17 Pro simulator). The passing
