@@ -1227,6 +1227,10 @@ export async function start(opts = {}) {
     observer = new ResizeObserver(resize)
     observer.observe(surface)
     listen(window, 'resize', resize)
+    listen(window, 'blood:renderer-fallback', () => {
+      if (tornDown || ui.dead || !lastFrame) return
+      try { paint(lastFrame) } catch (err) { failRuntime(err) }
+    })
     listen(window, 'pagehide', e => {
       if (e.persisted) return
       teardown()

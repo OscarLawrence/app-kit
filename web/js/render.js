@@ -861,9 +861,17 @@ function buildStrokeBuckets(data, count, clipCount, part) {
 }
 
 export async function renderer(back, fail, overlay = null) {
+  let activeDraw = null
+  const dispatch = (frame, w, h, scale, targets = null) => activeDraw(frame, w, h, scale, targets)
+  const switchTo2d = reason => {
+    if (reason) console.warn('Using Canvas 2D:', reason)
+    activeDraw = setupCanvas2d(back, overlay)
+    try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('blood:renderer-fallback')) } catch {}
+  }
   if (typeof navigator !== 'undefined' && navigator.gpu) {
     let device = null
     let destroyed = false
+    let switched = false
     try {
       const adapter = await navigator.gpu.requestAdapter()
       if (!adapter) throw Error('No WebGPU adapter')
@@ -881,8 +889,19 @@ export async function renderer(back, fail, overlay = null) {
         if (!overlayGpu) throw Error('No WebGPU overlay context')
         overlayGpu.configure({ device, format, viewFormats: [target], alphaMode: 'premultiplied' })
       }
-      device.lost?.then?.(() => {
-        if (!destroyed) fail(Error('Graphics device lost. Reload to reconnect.'))
+      const dropGpu = () => {
+        try { overlayGpu?.unconfigure?.() } catch {}
+        try { gpu.unconfigure?.() } catch {}
+        try { passApi.destroy?.() } catch {}
+        try { device?.destroy?.() } catch {}
+        device = null
+      }
+      device.lost?.then?.(info => {
+        if (destroyed || switched) return
+        switched = true
+        destroyed = true
+        switchTo2d(info?.message ? `WebGPU device lost: ${info.message}` : 'WebGPU device lost')
+        dropGpu()
       })
       let overlayDirty = false
       const draw = (frame, w, h, scale, targets = null) => {
@@ -1030,19 +1049,21 @@ export async function renderer(back, fail, overlay = null) {
       const destroy = () => {
         if (destroyed) return
         destroyed = true
-        try { overlayGpu?.unconfigure?.() } catch {}
-        try { gpu.unconfigure?.() } catch {}
-        try { passApi.destroy?.() } catch {}
-        try { device?.destroy?.() } catch {}
-        device = null
+        dropGpu()
       }
-      return ['WebGPU', draw, destroy]
+      activeDraw = draw
+      return ['WebGPU', dispatch, destroy]
     } catch (err) {
       destroyed = true
       try { device?.destroy?.() } catch {}
       console.warn('Using Canvas 2D:', err.message)
     }
   }
+  switchTo2d(null)
+  return ['Canvas 2D', dispatch, () => {}]
+}
+
+function setupCanvas2d(back, overlay) {
   const canvas = back.cloneNode()
   back.replaceWith(canvas)
   const ctx = canvas.getContext('2d')
@@ -1211,7 +1232,7 @@ export async function renderer(back, fail, overlay = null) {
     }
     return baseInterleave || ovInterleave || crossLayer
   }
-  return ['Canvas 2D', draw, () => {}]
+  return draw
 }
 
 function paintRun(ink, r, scale) {
