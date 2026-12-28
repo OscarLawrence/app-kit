@@ -1,9 +1,9 @@
 {
   "format": 1,
   "kit": "blood",
-  "version": "c224973",
-  "commit": "c22497316dbaa0054e9278cca7c4ea783f6dd0d4",
-  "archive_sha256": "b1d5d9a6fc6a0ae5c612d9bbaf0fea5bea4b77537b8a721b50f0a7d69351e31d",
+  "version": "c1bdb8b",
+  "commit": "c1bdb8ba0ef1f88da4f11f2894049019e26a4244",
+  "archive_sha256": "1d2e5b7f601444e08bc1d4103955d546d49ee2c2f11b1676d3630fc0f424ff0c",
   "files": {
     ".gitignore": "d78776e838ab1e4e3fa0618c2957586858250b4b3d4648737dd031bbf43b3a9c",
     "AGENTS.md": "a08488e84bd0dd1df43705b4c3f63c1d7f574dc4382cf4fa12b010c79a9d9020",
@@ -24,8 +24,8 @@
     "web/index.html": "68ec14c48d4ec7350c272fe69b6511b4db2b404d970eb2b27148ba983002f63a",
     "web/js/abi.js": "1763924f470cf185e3664046b4fc3b0dc7dcce6f6da2926d76f478080d4292e9",
     "web/js/editor.js": "4d91aab651ea47ae55c2888cb21154d05db535785e6ea256674937c2bc4b0cd3",
-    "web/js/host.js": "8be8991608d6307725a47dd97792fc27e83b834d60de2e35592cbc8a1c5228af",
-    "web/js/render.js": "4a3824112cef3f444b2e77ad54124c5d1c86d44b920c3569692c940e7bc87816",
+    "web/js/host.js": "47e71481355af8a7f76a86a5deddc70f46bd01d894f902b9c6bca6792958dd1c",
+    "web/js/render.js": "8cb4c8eb59ef3b8805c1ce40426ef13354971a2c101f0e8fcf9bdf36372fa822",
     "web/js/trap.js": "b15b8615350ac233ab4683d7dc1cffe09e19bb938b9bd2dbac726eed774de260",
     "web/js/window.js": "32179fdb53d4eb597748ff8c8f00b2542c4fe3a924528a3a62f49ff55e92b5ee",
     "web/manifest.webmanifest": "be541ec4a6b75e69044125458c23e53d7c3092091e19b7d486fda7d510e039ef",
