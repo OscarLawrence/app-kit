@@ -1,0 +1,31 @@
+pkgname=@PACKAGE_NAME@
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='GPUI desktop application'
+arch=('x86_64')
+depends=('gcc-libs' 'glibc' 'fontconfig' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'vulkan-icd-loader' 'libglvnd')
+makedepends=('pkgconf')
+optdepends=('vulkan-driver: Vulkan rendering' 'opengl-driver: OpenGL rendering' 'ttf-font: desktop text')
+# GCC LTO objects from wayland-backend cannot link with Rust's LLD.
+options=('!debug' '!lto')
+
+prepare() {
+    cd "$startdir/../.."
+    cargo fetch --locked
+}
+
+build() {
+    cd "$startdir/../.."
+    cargo build --frozen --release --target-dir "$srcdir/target"
+}
+
+check() {
+    cd "$startdir/../.."
+    cargo test --frozen --release --target-dir "$srcdir/target"
+}
+
+package() {
+    install -Dm755 "$srcdir/target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "$startdir/$pkgname.desktop" \
+        "$pkgdir/usr/share/applications/$pkgname.desktop"
+}

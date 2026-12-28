@@ -1,0 +1,41 @@
+# @PACKAGE_NAME@
+
+A GPUI desktop starter. On Linux, use Rust 1.100.1 or later and a graphical session.
+
+```sh
+cargo build --locked
+cargo test --locked
+cargo run --locked
+```
+
+The starter opens a window that follows the desktop appearance reported by GPUI. Close the window to exit.
+
+## Build and install an Arch package
+
+On x86-64 Arch Linux or Omarchy, install the packaging and native dependencies:
+
+```sh
+sudo pacman -S --needed base-devel pkgconf fontconfig libxcb libxkbcommon libxkbcommon-x11 wayland vulkan-icd-loader libglvnd
+```
+
+Use the same Rust toolchain as above. The desktop needs installed fonts and a
+working Vulkan or OpenGL driver.
+
+From the project root, enter the packaging directory and run `makepkg` as
+your regular user:
+
+```sh
+cd packaging/arch
+makepkg
+sudo pacman -U "$(makepkg --packagelist)"
+gio launch /usr/share/applications/@PACKAGE_NAME@.desktop
+```
+
+The recipe builds from this checkout. It fetches dependencies with the committed
+lockfile, then builds and tests the release binary with Cargo networking disabled.
+Launch the installed desktop entry from your application menu or use the command
+above in your desktop session. Close the window to exit.
+
+Before distributing your app, set its license metadata and keep the package
+version in sync with `Cargo.toml`. Increase `pkgrel` for packaging changes
+within the same version. The recipe is for local builds from your app checkout.
