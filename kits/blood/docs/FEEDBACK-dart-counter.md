@@ -140,5 +140,28 @@ damaged and unreadable stores, offline, update consent, theme changes, German, b
 restore, and wake-lock request and release with a mock. Inspected 390 px and 1200 px screenshots and the
 wrapped storage notice at 280 px.
 
-Native window behavior and native backup I/O, browser wake-lock behavior on a physical device,
-WebGPU, other browsers, mobile hardware, screen readers and Arch packaging were not verified.
+### Native Linux verification
+
+Generated `blood-native-smoke` from the snapshot pinned at `1de7491` using App Kit at
+`9303ab4`. Blood 0.0.25 (store vintage `e480e909`) passed `blood check`, all four
+Blood tests, and the native build. The binary opened as a native Wayland window on
+Linux x86-64 in Hyprland 0.57.2. The run used isolated home and data directories.
+
+- Tab and Shift+Tab moved focus through checklist controls. Space and Enter toggled
+  items. The window closed with exit status 0, and the next launch showed the saved checklist.
+- Two successive uses of **Save backup** produced distinct JSON files in Downloads.
+  Both contained the expected checklist state. **Read backup** rejected a file with
+  an invalid checklist payload and preserved the current checklist on disk. Reading
+  a valid backup left the saved state intact until **Replace checklist** was
+  activated. The restored checklist persisted across another restart.
+- The rendered checklist used the light palette with `GTK_THEME` unset and the dark
+  palette when launched with `GTK_THEME=Adwaita:dark`.
+
+The installed Blood 0.0.25 event definitions and native runner expose no system
+appearance-change event. `ui.Window.set_theme` applies a theme chosen by the app.
+`ui.Window.post_event` and `ui.Window.watch_fd` provide ways to deliver app-defined
+events, which would still need a Linux appearance source and a native event loop
+that handles the custom event. Live system appearance remains open on Linux.
+
+Browser wake-lock behavior on a physical device, WebGPU, other browsers, mobile
+hardware, screen readers and Arch packaging were not verified.
