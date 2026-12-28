@@ -1,0 +1,34 @@
+namespace preview
+
+@derive(std.Json)
+struct ChecklistBackup {
+    app: str
+    version: u64
+    exportedAt: str
+    data: str
+}
+
+enum BackupCheck { Invalid, Newer, Valid(str) }
+
+fn backup_text(data: str, now: std.time.Timestamp) -> str {
+    std.json.encode(ChecklistBackup {
+        app: APP_SLUG, version: 1u64, exportedAt: std.time.format_rfc3339(now), data: data.clone()
+    })
+}
+
+fn check_backup(text: str) -> BackupCheck {
+    try {
+        let bytes = std.bytes.of_str(text)
+        let root = std.json.Cursor.new(bytes.view_of())
+        if root.field("app")?.as_str()? != APP_SLUG { return .Invalid }
+        if root.field("version")?.as_u64()? > 1u64 { return .Newer }
+        let backup = std.json.decode<ChecklistBackup>(text)?
+        let fields = root
+        let count = 0u64
+        while fields.next_field()? is .Some(_) { count += 1u64 }
+        if count != 4u64 || backup.version != 1u64 { return .Invalid }
+        let _ = std.time.parse_rfc3339(backup.exportedAt)?
+        if decode(backup.data).is_none() { return .Invalid }
+        .Valid(backup.data.clone())
+    } catch { std.json.Bad | std.Malformed => .Invalid }
+}

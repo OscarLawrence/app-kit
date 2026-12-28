@@ -4,7 +4,21 @@ pub enum Loaded { Missing, Data(str), Unreadable }
 @derive(Copy, Eq)
 pub enum Saved { Idle, Pending, Ok, Full, Conflict, Failed }
 
+@derive(Copy)
+pub struct Capabilities {
+    file_picker: bool = false
+    wake_lock: bool = false
+}
+
 pub service Platform {
+    fn capabilities() -> Capabilities
+    fn languages() -> str
+    fn set_language(tag: str)
+    fn now() -> std.time.Timestamp
+    fn wake(on: bool)
+    fn export_backup(text: str) -> bool
+    fn import_backup(path: str) -> Loaded
+    fn take_backup() -> Loaded
     fn light() -> bool
     fn load() -> Loaded
     fn save(expected: str, text: str) -> Saved
@@ -15,6 +29,14 @@ pub service Platform {
 }
 
 extern service BrowserHost {
+    fn languages_size() -> i32 = "host_languages_size";
+    fn set_language(tag: [u8]) = "host_set_language";
+    fn now_ms() -> f64 = "host_now_ms";
+    fn wake_supported() -> bool = "host_wake_supported";
+    fn wake(on: bool) = "host_wake";
+    fn download(name: [u8], data: [u8]) -> bool = "host_download";
+    fn choose_backup() -> bool = "host_choose_backup";
+    fn backup_size() -> i32 = "host_backup_size";
     fn light() -> bool = "host_light";
     fn update_ready() -> bool = "host_update_ready";
     fn update_failed() -> bool = "host_update_failed";
@@ -36,19 +58,40 @@ fn web_result(code: u32) -> Saved {
     }
 }
 
+fn read_web(n: i32) -> Loaded needs { BrowserHost } {
+    if n == -1i32 { return .Missing }
+    if n < 0i32 { return .Unreadable }
+    if n == 0i32 { return .Data("") }
+    let size = n.to_u64()
+    let bytes = Vec.filled<u8>(size, 0u8)
+    let out: [u8] = std.buf.slice_mut<u8>(mut bytes.items, 0u64, size)
+    if BrowserHost.load_bytes(mut out) != size.to_u32() { return .Unreadable }
+    try { .Data(std.text.from_utf8(bytes)?) } catch { std.Malformed => .Unreadable }
+}
+
 pub layer Platform.Web: Platform needs { BrowserHost } {
-    fn light() -> bool { BrowserHost.light() }
-    fn load() -> Loaded {
-        let n = BrowserHost.load_size()
-        if n == -1i32 { return .Missing }
-        if n < 0i32 { return .Unreadable }
-        if n == 0i32 { return .Data("") }
-        let size = n.to_u64()
-        let bytes = Vec.filled<u8>(size, 0u8)
-        let out: [u8] = std.buf.slice_mut<u8>(mut bytes.items, 0u64, size)
-        if BrowserHost.load_bytes(mut out) != size.to_u32() { return .Unreadable }
-        try { .Data(std.text.from_utf8(bytes)?) } catch { std.Malformed => .Unreadable }
+    fn capabilities() -> Capabilities {
+        Capabilities { file_picker: true, wake_lock: BrowserHost.wake_supported() }
     }
+    fn languages() -> str {
+        if read_web(BrowserHost.languages_size()) is .Data(text) { text } else { "" }
+    }
+    fn set_language(tag: str) { BrowserHost.set_language(std.bytes.of_str(tag)) }
+    fn now() -> std.time.Timestamp {
+        std.time.Timestamp { ns: BrowserHost.now_ms().to_i64() * 1000000i64 }
+    }
+    fn wake(on: bool) { BrowserHost.wake(on) }
+    fn export_backup(text: str) -> bool {
+        let stamp = BrowserHost.now_ms().to_i64()
+        let name = "${APP_SLUG}-${stamp}.json"
+        BrowserHost.download(std.bytes.of_str(name), std.bytes.of_str(text))
+    }
+    fn import_backup(_path: str) -> Loaded {
+        if BrowserHost.choose_backup() { .Missing } else { .Unreadable }
+    }
+    fn take_backup() -> Loaded { read_web(BrowserHost.backup_size()) }
+    fn light() -> bool { BrowserHost.light() }
+    fn load() -> Loaded { read_web(BrowserHost.load_size()) }
     fn save(expected: str, text: str) -> Saved {
         web_result(BrowserHost.save(std.bytes.of_str(expected), std.bytes.of_str(text)))
     }
@@ -77,7 +120,45 @@ fn read_native(path: str) -> Loaded needs { std.sys.Fs } {
     } catch { std.Malformed | std.sys.IoError => .Unreadable }
 }
 
-pub layer Platform.Native: Platform needs { std.sys.Fs, std.sys.Env } {
+pub layer Platform.Native: Platform needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
+    fn capabilities() -> Capabilities { Capabilities {} }
+    fn languages() -> str {
+        for name in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+            if std.sys.Env.var(name) is .Some(locale) {
+                if locale != "" { return locale.split(".")[0].split("_")[0].clone() }
+            }
+        }
+        ""
+    }
+    fn set_language(_tag: str) {}
+    fn now() -> std.time.Timestamp { std.sys.Clock.wall() }
+    fn wake(_on: bool) {}
+    fn export_backup(text: str) -> bool {
+        let .Some(home) = std.sys.Env.var("HOME") else { return false }
+        if !home.starts_with("/") { return false }
+        let dir = "${home}/Downloads"
+        let stamp = std.sys.Clock.wall().ns
+        try {
+            std.sys.Fs.make_dir_all(dir)?
+            let lock = std.sys.Fs.lock_path("${dir}/.${APP_SLUG}-backup.lock")?
+            defer std.sys.Fs.Lock.release(move lock)
+            for i in 0u64..100u64 {
+                let path = "${dir}/${APP_SLUG}-${stamp}-${i}.json"
+                if !std.sys.Fs.exists(path)? {
+                    std.sys.Fs.write_atomic(path, std.bytes.of_str(text))?
+                    return true
+                }
+            }
+            false
+        } catch { std.sys.IoError => false }
+    }
+    fn import_backup(path: str) -> Loaded {
+        try {
+            let bytes = std.sys.Fs.read_regular_bounded(path, 65536u64)?
+            .Data(std.text.from_utf8(bytes.into_vec())?)
+        } catch { std.sys.IoError | std.Malformed => .Unreadable }
+    }
+    fn take_backup() -> Loaded { .Missing }
     fn light() -> bool {
         if std.sys.Env.var("GTK_THEME") is .Some(theme) {
             return !theme.ends_with("-dark") && !theme.ends_with(":dark")

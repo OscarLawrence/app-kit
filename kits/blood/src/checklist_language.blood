@@ -1,0 +1,45 @@
+namespace preview
+
+fn prefers_german(preferences: str) -> bool {
+    for tag in preferences.split(",") {
+        let base = tag.split("-")[0]
+        if base == "de" { return true }
+        if base == "en" { return false }
+    }
+    false
+}
+
+fn tr(german: bool, key: str) -> str {
+    if !german { return key.clone() }
+    match key {
+        "Checklist" => "Checkliste"
+        "of" => "von"
+        "Write the notes" => "Notizen schreiben"
+        "Check the layout" => "Layout prüfen"
+        "Share the result" => "Ergebnis teilen"
+        "Clear all" => "Alles zurücksetzen"
+        "Settings" => "Einstellungen"
+        "Keep screen on" => "Bildschirm eingeschaltet lassen"
+        "Update now" => "Jetzt aktualisieren"
+        "Retry update" => "Aktualisierung erneut versuchen"
+        "Download backup" => "Sicherung herunterladen"
+        "Save backup" => "Sicherung speichern"
+        "Choose backup" => "Sicherung auswählen"
+        "Backup file path" => "Pfad zur Sicherungsdatei"
+        "Read backup" => "Sicherung lesen"
+        "Replace checklist" => "Checkliste ersetzen"
+        "Cancel" => "Abbrechen"
+        "Replace this checklist with the backup?" => "Diese Checkliste durch die Sicherung ersetzen?"
+        "Backup saved to Downloads." => "Sicherung unter Downloads gespeichert."
+        "Backup could not be saved." => "Sicherung konnte nicht gespeichert werden."
+        "Backup could not be read." => "Sicherung konnte nicht gelesen werden."
+        "This backup is invalid." => "Diese Sicherung ist ungültig."
+        "This backup needs a newer app version." => "Diese Sicherung benötigt eine neuere App-Version."
+        "Storage is damaged. Data was kept." => "Der Speicher ist beschädigt. Die Daten bleiben erhalten."
+        "Storage could not be read." => "Der Speicher konnte nicht gelesen werden."
+        "Storage changed. Try again." => "Der Speicher wurde geändert. Versuche es erneut."
+        "Storage is full. Checklist was not saved." => "Der Speicher ist voll. Die Checkliste wurde nicht gespeichert."
+        "Checklist could not be saved." => "Die Checkliste konnte nicht gespeichert werden."
+        _ => key.clone()
+    }
+}

@@ -4,30 +4,40 @@ namespace preview
 
 const ITEMS: [str; 3] = ["Write the notes", "Check the layout", "Share the result"]
 
-@derive(Copy, Eq)
-pub enum Msg { Toggle(u64), Clear, ApplyUpdate }
+pub enum Msg {
+    Toggle(u64), Clear, ApplyUpdate, ToggleWake
+    ExportBackup, ChooseBackup, BackupPath(str), ConfirmBackup, CancelBackup
+}
 
 pub struct Model {
     light: bool = true
+    german: bool = false
+    caps: Capabilities = Capabilities {}
     done: [bool; 3] = [false, false, false]
+    keep_screen_on: bool = false
     stored: str = ""
     blocked: bool = false
     update_ready: bool = false
     update_failed: bool = false
     pending: bool = false
+    backup_path: str = ""
+    backup: str = ""
     notice: str = ""
 }
 
-fn encode(done: [bool; 3]) -> str {
+fn encode(done: [bool; 3], keep_screen_on: bool) -> str {
     let a = if done[0] { "1" } else { "0" }
     let b = if done[1] { "1" } else { "0" }
     let c = if done[2] { "1" } else { "0" }
-    "1:${a}${b}${c}"
+    let wake = if keep_screen_on { "1" } else { "0" }
+    "2:${a}${b}${c}${wake}"
 }
 
-fn decode(text: str) -> Option<[bool; 3]> {
+fn decode(text: str) -> Option<([bool; 3], bool)> {
     let bytes = std.bytes.of_str(text)
-    if bytes.len() != 5u64 || bytes[0] != 49u8 || bytes[1] != 58u8 { return .None }
+    let old = bytes.len() == 5u64 && bytes[0] == 49u8
+    let current = bytes.len() == 6u64 && bytes[0] == 50u8
+    if !(old || current) || bytes[1] != 58u8 { return .None }
     let done = [false, false, false]
     for i in 0..3u64 {
         match bytes[i + 2u64] {
@@ -36,19 +46,23 @@ fn decode(text: str) -> Option<[bool; 3]> {
             _ => return .None
         }
     }
-    .Some(done)
+    if current && bytes[5] != 48u8 && bytes[5] != 49u8 { return .None }
+    .Some((done, current && bytes[5] == 49u8))
 }
 
 fn reload(mut s: Model) needs { Platform } {
+    let was_blocked = s.blocked
     match Platform.load() {
         .Missing => {
             s.done = [false, false, false]
+            s.keep_screen_on = false
             s.stored = ""
             s.blocked = false
         }
         .Data(text) => {
-            if decode(text) is .Some(done) {
+            if decode(text) is .Some((done, keep_screen_on)) {
                 s.done = done
+                s.keep_screen_on = keep_screen_on
                 s.stored = text
                 s.blocked = false
             } else {
@@ -61,10 +75,18 @@ fn reload(mut s: Model) needs { Platform } {
             s.notice = "Storage could not be read."
         }
     }
+    if was_blocked && !s.blocked { s.notice = "" }
+    Platform.wake(!s.blocked && s.keep_screen_on)
+}
+
+fn refresh_language(mut s: Model) needs { Platform } {
+    s.german = prefers_german(Platform.languages())
+    Platform.set_language(if s.german { "de" } else { "en" })
 }
 
 pub fn initial_model() -> Model needs { Platform } {
-    let s = Model { light: Platform.light() }
+    let s = Model { light: Platform.light(), caps: Platform.capabilities() }
+    refresh_language(mut s)
     reload(mut s)
     s
 }
@@ -72,28 +94,55 @@ pub fn initial_model() -> Model needs { Platform } {
 fn saved(mut s: Model, result: Saved) needs { Platform } {
     s.pending = result == .Pending
     match result {
-        .Ok => { s.notice = ""
-            reload(mut s) }
-        .Conflict => { s.notice = "Storage changed. Try again."
-            reload(mut s) }
+        .Ok => {
+            s.notice = ""
+            reload(mut s)
+        }
+        .Conflict => {
+            s.notice = "Storage changed. Try again."
+            reload(mut s)
+        }
         .Full => s.notice = "Storage is full. Checklist was not saved."
         .Failed => s.notice = "Checklist could not be saved."
         _ => {}
     }
 }
 
+fn accept_file(mut s: Model, move file: Loaded) {
+    match move file {
+        .Missing => {}
+        .Unreadable => {
+            s.backup = ""
+            s.notice = "Backup could not be read."
+        }
+        .Data(text) => {
+            s.backup = ""
+            s.notice = ""
+            match check_backup(text) {
+                .Invalid => s.notice = "This backup is invalid."
+                .Newer => s.notice = "This backup needs a newer app version."
+                .Valid(data) => s.backup = data
+            }
+        }
+    }
+}
+
 pub fn host_changed(mut s: Model) needs { Platform } {
+    refresh_language(mut s)
     s.light = Platform.light()
     s.update_ready = Platform.update_ready()
     s.update_failed = Platform.update_failed()
     let result = Platform.save_result()
     if result != .Idle { saved(mut s, result) }
     else if !s.pending { reload(mut s) }
+    accept_file(mut s, Platform.take_backup())
 }
 
 pub fn draw(s: Model, mut v: ui.View<Msg>) {
     let colors = if s.light { ui.Theme.light() } else { ui.Theme.dark() }
     let look: ui.tokens.Theme = if s.light { .Light } else { .Dark }
+    let de = s.german
+    let disabled = s.pending || s.blocked
     let done = 0u64
     for ok in s.done { if ok { done += 1u64 } }
     let bg = v.style(ui.Style { bg: .Some(colors.bg) })
@@ -103,37 +152,101 @@ pub fn draw(s: Model, mut v: ui.View<Msg>) {
             let width = v.width()
             let columns = if width > 552.0 { 520.0 } else { ui.nonneg_f32(width - 32.0) }
             v.col("content", ui.Box { w: .Fixed { pt: columns }, gap: 16.0 }) { mut v =>
-                page_header(mut v, colors, "Checklist", "${done} of 3")
+                page_header(mut v, colors, tr(de, "Checklist"), "${done} ${tr(de, "of")} 3")
                 v.col("card", ui.Box { style: card }) { mut v =>
                     for i in 0..3u64 {
                         if i > 0 { ui.kit.divider_h(mut v, "d${i}", look) }
-                        checklist_item(mut v, colors, ITEMS[i], s.done[i], .Toggle(i))
+                        checklist_item(mut v, colors, tr(de, ITEMS[i]), ToggleState { checked: s.done[i], disabled: disabled }, .Toggle(i))
                     }
                 }
-                button(mut v, look, "clear", "Clear all", done == 0 || s.pending || s.blocked, .Clear)
-                if s.update_ready {
-                    let label = if s.update_failed { "Retry update" } else { "Update now" }
-                    button(mut v, look, "update", label, s.pending, .ApplyUpdate)
-                }
-                if s.notice != "" { notice(mut v, colors, s.notice, columns) }
+                button(mut v, look, "clear", tr(de, "Clear all"), done == 0 || disabled, .Clear)
+                if s.notice != "" { notice(mut v, colors, tr(de, s.notice), columns) }
+                settings(mut v, colors, look, s, columns)
+
             }
         }
     }
 }
 
+fn settings(mut v: ui.View<Msg>, colors: ui.Theme, look: ui.tokens.Theme, s: Model, width: f32) {
+    let de = s.german
+    let disabled = s.pending || s.blocked
+    let heading = v.style(ui.Style {
+        color: .Some(colors.text), font: ui.Font.sized(16.0, ui.FACE_SEMIBOLD)
+    })
+    v.col("settings", ui.Box { gap: 8.0 }) { mut v =>
+        v.text("title", tr(de, "Settings"), heading)
+        if s.caps.wake_lock {
+            checklist_item(mut v, colors, tr(de, "Keep screen on"), ToggleState { checked: s.keep_screen_on, disabled: disabled }, .ToggleWake)
+        }
+        let export_label = if s.caps.file_picker { "Download backup" } else { "Save backup" }
+        button(mut v, look, "export", tr(de, export_label), disabled, .ExportBackup)
+        if s.caps.file_picker {
+            button(mut v, look, "import", tr(de, "Choose backup"), disabled, .ChooseBackup)
+        } else {
+            let field = v.style(ui.Style {
+                color: .Some(colors.text), bg: .Some(colors.surface)
+                pad: ui.Insets.xy(12.0, 6.0), radius: 8.0
+            })
+            let label = tr(de, "Backup file path")
+            v.text("path-label", label, heading)
+            v.field("path", label, s.backup_path, ui.FieldSpec { style: field }, |move text| Msg.BackupPath(move text))
+            button(mut v, look, "import", tr(de, "Read backup"), disabled || s.backup_path == "", .ChooseBackup)
+        }
+        if s.backup != "" {
+            notice(mut v, colors, tr(de, "Replace this checklist with the backup?"), width)
+            button(mut v, look, "confirm", tr(de, "Replace checklist"), disabled, .ConfirmBackup)
+            button(mut v, look, "cancel", tr(de, "Cancel"), false, .CancelBackup)
+        }
+        if s.update_ready {
+            let label = if s.update_failed { "Retry update" } else { "Update now" }
+            button(mut v, look, "update", tr(de, label), s.pending, .ApplyUpdate)
+        }
+    }
+}
+
 pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { Platform } {
-    if msg == .ApplyUpdate && !s.pending {
-        Platform.apply_update()
+    if msg is .ApplyUpdate {
+        if !s.pending { Platform.apply_update() }
         return cmds
     }
     if s.pending || s.blocked { return cmds }
     let done = s.done
-    match msg {
+    let keep_screen_on = s.keep_screen_on
+    match move msg {
         .Toggle(i) => done[i] = !done[i]
         .Clear => done = [false, false, false]
+        .ToggleWake => keep_screen_on = !keep_screen_on
+        .ExportBackup => {
+            let text = backup_text(encode(s.done, s.keep_screen_on), Platform.now())
+            if Platform.export_backup(text) {
+                s.notice = if s.caps.file_picker { "" } else { "Backup saved to Downloads." }
+            } else {
+                s.notice = "Backup could not be saved."
+            }
+            return cmds
+        }
+        .ChooseBackup => {
+            s.backup = ""
+            accept_file(mut s, Platform.import_backup(s.backup_path))
+            return cmds
+        }
+        .BackupPath(path) => { s.backup_path = path
+            return cmds }
+        .CancelBackup => { s.backup = ""
+            return cmds }
+        .ConfirmBackup => {
+            if decode(s.backup) is .Some((items, wake)) {
+                done = items
+                keep_screen_on = wake
+                s.backup = ""
+            } else {
+                return cmds
+            }
+        }
         .ApplyUpdate => return cmds
     }
-    let result = Platform.save(s.stored, encode(done))
+    let result = Platform.save(s.stored, encode(done, keep_screen_on))
     saved(mut s, result)
     cmds
 }

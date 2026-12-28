@@ -3,7 +3,8 @@ namespace preview
 test "checklist storage round trips every combination" {
     for bits in 0u64..8u64 {
         let done = [bits % 2u64 == 1u64, bits / 2u64 % 2u64 == 1u64, bits / 4u64 == 1u64]
-        assert decode(encode(done)) == .Some(done)
+        assert decode(encode(done, false)) == .Some((done, false))
+        assert decode(encode(done, true)) == .Some((done, true))
     }
 }
 
@@ -11,4 +12,23 @@ test "checklist rejects malformed and unknown storage" {
     for bad in ["", "2:001", "1:01", "1:0100", "1:0é", "1:002"] {
         assert decode(bad).is_none()
     }
+}
+
+test "backup requires the app, version, date and complete data" {
+    let now = std.time.Timestamp { ns: 0i64 }
+    let text = backup_text("2:1010", now)
+    assert check_backup(text) is .Valid("2:1010")
+    assert check_backup(backup_text("2:101x", now)) is .Invalid
+    let later = std.json.encode(ChecklistBackup {
+        app: APP_SLUG, version: 2u64, exportedAt: "1970-01-01T00:00:00Z", data: "2:1010"
+    })
+    assert check_backup(later) is .Newer
+    let extra = "{\"app\":\"${APP_SLUG}\",\"version\":1,\"exportedAt\":\"1970-01-01T00:00:00Z\",\"data\":\"2:1010\",\"extra\":true}"
+    assert check_backup(extra) is .Invalid
+}
+
+test "language picks the first supported preference" {
+    assert prefers_german("fr,de-de,en")
+    assert !prefers_german("en-us,de")
+    assert !prefers_german("fr,it")
 }

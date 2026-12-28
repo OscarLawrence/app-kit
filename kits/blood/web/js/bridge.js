@@ -1,3 +1,4 @@
+import { createWakeLock } from './wake-lock.js'
 import { versions } from './versions.js'
 
 // The kit uses one host event for changes that arrive outside an input handler.
@@ -12,6 +13,29 @@ export function createBridge(changed) {
   theme.addEventListener('change', changed)
   let memory
   let snapshot
+  const wake = createWakeLock()
+  const picker = document.createElement('input')
+  picker.type = 'file'
+  picker.accept = '.json,application/json'
+  picker.hidden = true
+  document.body.append(picker)
+  let backup = null
+  let picking = false
+  let closed = false
+  picker.addEventListener('cancel', () => { picking = false })
+  picker.addEventListener('change', async () => {
+    const file = picker.files[0]
+    try {
+      if (!file) return
+      if (file.size > 65536) throw Error('Backup exceeds the size limit')
+      backup = decoder.decode(await file.arrayBuffer())
+    } catch {
+      backup = false
+    } finally {
+      picking = false
+      if (!closed) changed()
+    }
+  })
   let result = 0
   let updateReady = false
   let updateFailed = false
@@ -43,6 +67,12 @@ export function createBridge(changed) {
     if (event.storageArea === localStorage && (event.key === key || event.key === null)) changed()
   }
   window.addEventListener('storage', onStorage)
+  window.addEventListener('languagechange', changed)
+
+  const textSize = value => {
+    snapshot = value === null ? null : encoder.encode(value)
+    return snapshot ? snapshot.length : -1
+  }
 
   return {
     attach(exports) { memory = exports.memory },
@@ -50,6 +80,7 @@ export function createBridge(changed) {
       if (!('serviceWorker' in navigator) || !('caches' in window)) return
       navigator.serviceWorker.register('./sw.js', { type: 'module', updateViaCache: 'none' })
         .then(value => {
+          if (closed) return
           registration = value
           registration.addEventListener('updatefound', follow)
           follow()
@@ -58,6 +89,10 @@ export function createBridge(changed) {
         }).catch(() => {})
     },
     close() {
+      closed = true
+      picker.remove()
+      wake.close()
+      window.removeEventListener('languagechange', changed)
       theme.removeEventListener('change', changed)
       window.removeEventListener('storage', onStorage)
       document.removeEventListener('visibilitychange', returned)
@@ -65,6 +100,41 @@ export function createBridge(changed) {
       registration?.installing?.removeEventListener('statechange', check)
     },
     imports: { env: {
+      host_languages_size() { return textSize(navigator.languages.map(tag => tag.toLowerCase()).join(',')) },
+      host_set_language(ptr, len) { document.documentElement.lang = read(ptr, len) },
+      host_now_ms() { return Date.now() },
+      host_wake_supported() { return Number(wake.supported) },
+      host_wake(on) { wake.set(Boolean(on)) },
+      host_download(namePtr, nameLen, ptr, len) {
+        try {
+          const url = URL.createObjectURL(new Blob([read(ptr, len)], { type: 'application/json' }))
+          const link = document.createElement('a')
+          link.href = url
+          link.download = read(namePtr, nameLen)
+          link.click()
+          setTimeout(() => URL.revokeObjectURL(url), 60_000)
+          return 1
+        } catch {
+          return 0
+        }
+      },
+      host_choose_backup() {
+        if (picking) return 1
+        try {
+          picking = true
+          picker.value = ''
+          picker.click()
+          return 1
+        } catch {
+          picking = false
+          return 0
+        }
+      },
+      host_backup_size() {
+        const value = backup
+        backup = null
+        return value === false ? -2 : textSize(value)
+      },
       host_light() { return Number(theme.matches) },
       host_update_ready() { return Number(updateReady) },
       host_update_failed() { return Number(updateFailed) },
@@ -77,9 +147,7 @@ export function createBridge(changed) {
       },
       host_load_size() {
         try {
-          const value = localStorage.getItem(key)
-          snapshot = value === null ? null : encoder.encode(value)
-          return snapshot ? snapshot.length : -1
+          return textSize(localStorage.getItem(key))
         } catch {
           return -2
         }
@@ -103,7 +171,7 @@ export function createBridge(changed) {
           }
         }).catch(() => 5).then(code => {
           result = code
-          changed()
+          if (!closed) changed()
         })
         return 1
       },

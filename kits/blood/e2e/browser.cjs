@@ -28,6 +28,14 @@ async function run(t, directory = dist) {
   const browser = await chromium.launch({ args: ['--disable-gpu'] })
   t.after(() => browser.close())
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  await context.addInitScript(() => {
+    window.paintedText = new Set()
+    const fillText = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      window.paintedText.add(text)
+      return fillText.call(this, text, ...args)
+    }
+  })
   const url = `http://127.0.0.1:${server.address().port}/`
   return {
     context,
@@ -85,6 +93,29 @@ test('two tabs keep both changes', { timeout: 20000 }, async t => {
 
 const storageKey = page => `blood:${page.url()}:state`
 
+test('a concurrent stale write is refused and can be retried', async t => {
+  const app = await run(t)
+  const first = await app.page()
+  const second = await app.page()
+  await first.evaluate(key => new Promise(ready => {
+    navigator.locks.request(key, () => new Promise(release => {
+      window.releaseWriteLock = release
+      ready()
+    }))
+  }), storageKey(first))
+  await first.getByRole('switch', { name: 'Write the notes' }).press('Space')
+  await second.getByRole('switch', { name: 'Check the layout' }).press('Space')
+  await first.evaluate(() => window.releaseWriteLock())
+  await first.getByRole('switch', { name: 'Write the notes', checked: true }).waitFor()
+  const retry = second.getByRole('switch', { name: 'Check the layout', checked: false })
+  await second.waitForFunction(() => Array.from(document.querySelectorAll('[role="switch"]'))
+    .some(node => node.getAttribute('aria-label') === 'Check the layout' &&
+      !node.disabled))
+  await second.waitForFunction(() => window.paintedText.has('Storage changed. Try again.'))
+  await retry.press('Space')
+  await first.getByRole('switch', { name: 'Check the layout', checked: true }).waitFor()
+})
+
 test('full storage leaves the checklist unchanged', async t => {
   const app = await run(t)
   const page = await app.page()
@@ -94,6 +125,7 @@ test('full storage leaves the checklist unchanged', async t => {
   })
   await page.getByRole('switch', { name: 'Write the notes' }).press('Space')
   await page.getByRole('switch', { name: 'Write the notes', checked: false }).waitFor()
+  await page.waitForFunction(() => [...window.paintedText].some(line => line.startsWith('Storage is full.')))
   assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey(page)), null)
   if (process.env.BLOOD_SCREENSHOTS) await page.screenshot({
     path: resolve(process.env.BLOOD_SCREENSHOTS, 'phone-full-storage.png'),
@@ -106,7 +138,18 @@ test('damaged storage is kept', async t => {
   await page.evaluate(key => localStorage.setItem(key, 'damaged'), storageKey(page))
   await page.reload()
   await page.getByRole('switch', { name: 'Write the notes' }).press('Space')
+  await page.waitForFunction(() => window.paintedText.has('Storage is damaged. Data was kept.'))
   assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey(page)), 'damaged')
+})
+
+test('unreadable storage disables writes and reports the failure', async t => {
+  const app = await run(t)
+  await app.context.addInitScript(() => {
+    Storage.prototype.getItem = () => { throw new DOMException('Denied', 'SecurityError') }
+  })
+  const page = await app.page()
+  await page.waitForFunction(() => window.paintedText.has('Storage could not be read.'))
+  assert.equal(await page.getByRole('switch', { name: 'Write the notes' }).isDisabled(), true)
 })
 
 test('checklist opens and saves offline', async t => {
@@ -140,4 +183,83 @@ test('system theme switches while the checklist is open', async t => {
   await page.waitForFunction(() => document.querySelector('#back').width === 1200)
   if (screenshots) await page.screenshot({ path: resolve(screenshots, 'wide-dark.png') })
   assert.equal(await page.locator('#surface').evaluate(el => el.clientHeight), 800)
+})
+
+test('German follows browser preferences and sets the page language', async t => {
+  const app = await run(t)
+  await app.context.addInitScript(() => {
+    Object.defineProperty(navigator, 'languages', { configurable: true, value: ['fr', 'de-DE', 'en'] })
+  })
+  const page = await app.page()
+  await page.getByRole('switch', { name: 'Layout prüfen' }).waitFor()
+  assert.equal(await page.locator('html').getAttribute('lang'), 'de')
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'languages', { value: ['en', 'de-DE'] })
+    window.dispatchEvent(new Event('languagechange'))
+  })
+  await page.getByRole('switch', { name: 'Check the layout' }).waitFor()
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en')
+})
+
+test('backup round trip requires confirmation and rejects damaged files', async t => {
+  const app = await run(t)
+  const page = await app.page()
+  const item = name => page.getByRole('switch', { name })
+  const button = name => page.getByRole('button', { name })
+  await item('Write the notes').press('Space')
+  await page.getByRole('switch', { name: 'Write the notes', checked: true }).waitFor()
+  const download = page.waitForEvent('download')
+  await button('Download backup').press('Enter')
+  const backup = await readFile(await (await download).path())
+  assert.equal(JSON.parse(backup).data, '2:1000')
+  await button('Clear all').press('Enter')
+  await page.getByRole('switch', { name: 'Write the notes', checked: false }).waitFor()
+
+  async function pick(buffer) {
+    const chooser = page.waitForEvent('filechooser')
+    await button('Choose backup').press('Enter')
+    await (await chooser).setFiles({ name: 'backup.json', mimeType: 'application/json', buffer })
+  }
+
+  await pick(backup)
+  await button('Replace checklist').waitFor()
+  await page.getByRole('switch', { name: 'Write the notes', checked: false }).waitFor()
+  await button('Cancel').press('Enter')
+  await button('Replace checklist').waitFor({ state: 'hidden' })
+  await pick(backup)
+  await button('Replace checklist').press('Enter')
+  await page.getByRole('switch', { name: 'Write the notes', checked: true }).waitFor()
+
+  await pick(Buffer.from('{"version":1,"data":"damaged"}'))
+  await page.waitForFunction(() => window.paintedText.has('This backup is invalid.'))
+  await page.getByRole('switch', { name: 'Write the notes', checked: true }).waitFor()
+  assert.equal(await button('Replace checklist').count(), 0)
+})
+
+test('wake lock follows the saved setting', async t => {
+  const app = await run(t)
+  await app.context.addInitScript(() => {
+    window.wakeCalls = []
+    Object.defineProperty(navigator, 'wakeLock', { value: {
+      async request(type) {
+        window.wakeCalls.push(type)
+        return {
+          released: false,
+          async release() {
+            this.released = true
+            window.wakeCalls.push('release')
+          },
+        }
+      },
+    } })
+  })
+  const page = await app.page()
+  const wake = page.getByRole('switch', { name: 'Keep screen on' })
+  await wake.press('Space')
+  await page.waitForFunction(() => window.wakeCalls.includes('screen'))
+  await page.reload()
+  await page.waitForFunction(() => window.wakeCalls.includes('screen'))
+  await page.getByRole('switch', { name: 'Keep screen on', checked: true }).waitFor()
+  await wake.press('Space')
+  await page.waitForFunction(() => window.wakeCalls.includes('release'))
 })

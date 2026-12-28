@@ -2,7 +2,7 @@ Package {
     name: "blood-app-kit"
     version: "0.1.0"
     toolchain: "0.0.25"
-    caps: [.Fs, .Env]
+    caps: [.Fs, .Env, .Clock]
     ffi: Ffi { symbols: ["host_*", "open_surface", "close_surface", "step_surface", "edit_surface", "read_surface_*"] }
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] },

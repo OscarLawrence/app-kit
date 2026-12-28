@@ -1,6 +1,6 @@
 namespace preview
 
-fn page_header(mut v: ui.View<Msg>, colors: ui.Theme, heading: str, detail: str) {
+fn page_header<Msg>(mut v: ui.View<Msg>, colors: ui.Theme, heading: str, detail: str) {
     let title = v.style(ui.Style {
         font: ui.Font.sized(20.0, ui.FACE_SEMIBOLD), color: .Some(colors.text)
     })
@@ -11,7 +11,7 @@ fn page_header(mut v: ui.View<Msg>, colors: ui.Theme, heading: str, detail: str)
     }
 }
 
-fn card_style(mut v: ui.View<Msg>, colors: ui.Theme) -> ui.StyleId {
+fn card_style<Msg>(mut v: ui.View<Msg>, colors: ui.Theme) -> ui.StyleId {
     v.style(ui.Style {
         radius: 12.0, corners: .Squircle, bg: .Some(colors.surface)
         border_w: 1.0, border: .Some(colors.border), clip_children: true
@@ -20,7 +20,7 @@ fn card_style(mut v: ui.View<Msg>, colors: ui.Theme) -> ui.StyleId {
 
 // The browser host paints each text run on one canvas line. Measure words
 // using the same view font and emit one run per line on both targets.
-fn paragraph(mut v: ui.View<Msg>, text: str, width: f32, font: ui.Font, style: ui.StyleId) {
+fn paragraph<Msg>(mut v: ui.View<Msg>, text: str, width: f32, font: ui.Font, style: ui.StyleId) {
     let line = ""
     let i = 0u64
     for word in text.split(" ") {
@@ -36,7 +36,7 @@ fn paragraph(mut v: ui.View<Msg>, text: str, width: f32, font: ui.Font, style: u
     if line != "" { v.text_box("line${i}", line, .Fill, .Hug, style) }
 }
 
-fn notice(mut v: ui.View<Msg>, colors: ui.Theme, text: str, width: f32) {
+fn notice<Msg>(mut v: ui.View<Msg>, colors: ui.Theme, text: str, width: f32) {
     let card = card_style(mut v, colors)
     let font = ui.Font.sized(14.0, ui.FACE_REGULAR)
     let ink = v.style(ui.Style { color: .Some(colors.text), font: font })
@@ -45,13 +45,16 @@ fn notice(mut v: ui.View<Msg>, colors: ui.Theme, text: str, width: f32) {
     }
 }
 
-fn button(mut v: ui.View<Msg>, look: ui.tokens.Theme, key: str, label: str, disabled: bool, msg: Msg) {
+fn button<Msg>(mut v: ui.View<Msg>, look: ui.tokens.Theme, key: str, label: str, disabled: bool, move msg: Msg) {
     ui.kit.button(mut v, key, label, ui.kit.ButtonStyle {
         kind: .Secondary, size: .Md, radius: 10.0, fill: true, disabled: disabled
-    }, look, msg)
+    }, look, move msg)
 }
 
-fn checklist_item(mut v: ui.View<Msg>, colors: ui.Theme, label: str, checked: bool, msg: Msg) {
+@derive(Copy)
+struct ToggleState { checked: bool, disabled: bool }
+
+fn checklist_item<Msg>(mut v: ui.View<Msg>, colors: ui.Theme, label: str, state: ToggleState, move msg: Msg) {
     let action = v.style(ui.Style {
         color: .Some(colors.text), bg: .Some(colors.surface)
         hover_bg: .Some(colors.border), pressed_bg: .Some(colors.border)
@@ -59,12 +62,13 @@ fn checklist_item(mut v: ui.View<Msg>, colors: ui.Theme, label: str, checked: bo
     })
     let mark = v.style(ui.Style { color: .Some(colors.text) })
     v.stack(label, ui.Box { h: .Fixed { pt: 44.0 } }) { mut v =>
-        v.button_box("action", label, .Fill, .Fill, action, msg)
-        v.describe_switch(checked)
+        v.button_box("action", label, .Fill, .Fill, action, move msg)
+        v.describe_switch(state.checked)
+        if state.disabled { v.describe(ui.DISABLED, "") }
         v.row("mark", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(16.0, 0.0) }) { mut v =>
             v.decorative()
             v.space()
-            v.text("state", if checked { "✓" } else { "○" }, mark)
+            v.text("state", if state.checked { "✓" } else { "○" }, mark)
         }
     }
 }
