@@ -1260,6 +1260,7 @@ export async function start(opts = {}) {
     if (!showShapes) applyShapesVis()
     if (!showLabels) applyLabelsVis()
     resize()
+    bridge.start()
     return teardown
   } catch (err) {
     teardown()

@@ -1,53 +1,33 @@
-const APP_ID = "blood-app-kit"
-const CACHE = `${APP_ID}-shell-v1`
-const SHELL = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest",
-  "./host.js",
-  "./abi.js",
-  "./bridge.js",
-  "./editor.js",
-  "./render.js",
-  "./trap.js",
-  "./window.js",
-  "./surface.wasm",
-  "./ui.wgsl",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable.png",
-]
+import { cacheName, completeMark, versions } from './versions.js'
 
-self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => cache.addAll(SHELL))
-      .then(() => self.skipWaiting())
-  )
-})
+const BUILD = '__BUILD__'
+const FILES = __FILES__
+const { scope } = self.registration
+const own = cacheName(scope, BUILD)
 
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys
-        .filter(key => key.startsWith(`${APP_ID}-`) && key !== CACHE)
-        .map(key => caches.delete(key))))
-      .then(() => self.clients.claim())
-  )
-})
+async function install() {
+  const cache = await caches.open(own)
+  await cache.addAll(FILES.map(file => new Request(new URL(file, scope), { cache: 'reload' })))
+  await cache.put(completeMark(scope), new Response())
+  const [used] = await versions(scope)
+  const outdated = (await caches.keys()).filter(name =>
+    name.startsWith(cacheName(scope)) && name !== own && name !== used)
+  await Promise.all(outdated.map(name => caches.delete(name)))
+  await self.skipWaiting()
+}
 
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return
-  event.respondWith(
-    caches.match(event.request).then(hit => {
-      if (hit) return hit
-      return fetch(event.request).then(response => {
-        if (response.ok && new URL(event.request.url).origin === self.location.origin) {
-          const copy = response.clone()
-          caches.open(CACHE).then(cache => cache.put(event.request, copy))
-        }
-        return response
-      })
-    })
-  )
+self.addEventListener('install', event => event.waitUntil(install()))
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
+
+async function respond(request) {
+  const [used] = await versions(scope)
+  return (used && await caches.match(request.mode === 'navigate' ? scope : request, {
+    cacheName: used,
+    ignoreVary: true,
+  })) || fetch(request)
+}
+
+self.addEventListener('fetch', event => {
+  const { request } = event
+  if (request.method === 'GET' && request.url.startsWith(scope)) event.respondWith(respond(request))
 })

@@ -36,7 +36,8 @@ rm -rf dist
 mkdir -p dist/icons
 cp web/index.html web/manifest.webmanifest web/sw.js web/ui.wgsl dist/
 cp web/icons/*.png dist/icons/
-cp web/js/{bridge.js,abi.js,trap.js,host.js,window.js,render.js,editor.js} dist/
+cp web/js/{bridge.js,versions.js,abi.js,trap.js,host.js,window.js,render.js,editor.js} dist/
 
 "$blood" build "$pkg" --cdylib --target wasm32-unknown-unknown -o dist/surface.wasm
+python3 scripts/version-web.py
 echo "Built dist/. Serve it with: python3 -m http.server 8080 --directory dist"

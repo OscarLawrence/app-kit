@@ -5,12 +5,14 @@ namespace preview
 const ITEMS: [str; 3] = ["Write the notes", "Check the layout", "Share the result"]
 
 @derive(Copy, Eq)
-pub enum Msg { Toggle(u64), Clear }
+pub enum Msg { Toggle(u64), Clear, ApplyUpdate }
 
 pub struct Model {
     done: [bool; 3] = [false, false, false]
     stored: str = ""
     blocked: bool = false
+    update_ready: bool = false
+    update_failed: bool = false
     pending: bool = false
     notice: str = ""
 }
@@ -80,6 +82,8 @@ fn saved(mut s: Model, result: Saved) needs { Platform } {
 }
 
 pub fn host_changed(mut s: Model) needs { Platform } {
+    s.update_ready = Platform.update_ready()
+    s.update_failed = Platform.update_failed()
     let result = Platform.save_result()
     if result != .Idle { saved(mut s, result) }
     else if !s.pending { reload(mut s) }
@@ -113,16 +117,25 @@ pub fn draw(s: Model, mut v: ui.View<Msg>) {
             }
         }
         ui.kit.button(mut v, "clear", "Clear all", btn, .Dark, .Clear)
+        if s.update_ready {
+            let label = if s.update_failed { "Retry update" } else { "Update now" }
+            ui.kit.button(mut v, "update", label, ui.kit.ButtonStyle { disabled: s.pending }, .Dark, .ApplyUpdate)
+        }
         if s.notice != "" { v.text("notice", s.notice, muted) }
     }
 }
 
 pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { Platform } {
+    if msg == .ApplyUpdate && !s.pending {
+        Platform.apply_update()
+        return cmds
+    }
     if s.pending || s.blocked { return cmds }
     let done = s.done
     match msg {
         .Toggle(i) => done[i] = !done[i]
         .Clear => done = [false, false, false]
+        .ApplyUpdate => return cmds
     }
     let result = Platform.save(s.stored, encode(done))
     saved(mut s, result)

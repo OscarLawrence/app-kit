@@ -51,8 +51,12 @@ test('updated shell is available after consent', { timeout: 20000 }, async t => 
   const app = await run(t)
   const page = await app.page()
   await worker(page)
-  app.intercept((file, data) => file.endsWith('/index.html')
-    ? data.toString().replace('</title>', ' updated</title>') : data)
+  app.intercept((file, data) => {
+    if (file.endsWith('/index.html')) return data.toString().replace('</title>', ' updated</title>')
+    if (file.endsWith('/sw.js')) return data.toString().replace(/const BUILD = '[a-f0-9]+'/,
+      `const BUILD = '${'e'.repeat(64)}'`)
+    return data
+  })
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update().then(() => true))
   await page.reload()
   assert.doesNotMatch(await page.title(), / updated$/)

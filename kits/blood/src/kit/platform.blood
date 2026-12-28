@@ -8,9 +8,15 @@ pub service Platform {
     fn load() -> Loaded
     fn save(expected: str, text: str) -> Saved
     fn save_result() -> Saved
+    fn update_ready() -> bool
+    fn update_failed() -> bool
+    fn apply_update()
 }
 
 extern service BrowserHost {
+    fn update_ready() -> bool = "host_update_ready";
+    fn update_failed() -> bool = "host_update_failed";
+    fn apply_update() = "host_apply_update";
     fn load_size() -> i32 = "host_load_size";
     fn load_bytes(mut out: [u8]) -> u32 = "host_load_bytes";
     fn save(expected: [u8], data: [u8]) -> u32 = "host_save";
@@ -44,6 +50,9 @@ pub layer Platform.Web: Platform needs { BrowserHost } {
         web_result(BrowserHost.save(std.bytes.of_str(expected), std.bytes.of_str(text)))
     }
     fn save_result() -> Saved { web_result(BrowserHost.save_result()) }
+    fn update_ready() -> bool { BrowserHost.update_ready() }
+    fn update_failed() -> bool { BrowserHost.update_failed() }
+    fn apply_update() { BrowserHost.apply_update() }
 }
 
 pub const APP_SLUG: str = "blood-app-kit"
@@ -87,4 +96,7 @@ pub layer Platform.Native: Platform needs { std.sys.Fs, std.sys.Env } {
         } catch { std.sys.IoError => .Failed }
     }
     fn save_result() -> Saved { .Idle }
+    fn update_ready() -> bool { false }
+    fn update_failed() -> bool { false }
+    fn apply_update() {}
 }
