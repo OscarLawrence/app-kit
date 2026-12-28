@@ -11,11 +11,12 @@ const mime = { '.js': 'text/javascript', '.html': 'text/html', '.wasm': 'applica
 async function run(t, directory = dist) {
   let serve = async (file, data) => data
   const server = createServer(async (req, res) => {
-    const file = resolve(directory, '.' + new URL(req.url, 'http://localhost').pathname)
+    const pathname = new URL(req.url, 'http://localhost').pathname
+    const file = resolve(directory, '.' + pathname.replace(/^\/copy\//, '/'))
     const target = file === directory ? resolve(file, 'index.html') : file
     try {
       if (!target.startsWith(directory + sep)) throw Error('Outside app')
-      const data = await serve(target, await readFile(target))
+      const data = await serve(target, await readFile(target), pathname)
       res.setHeader('content-type', mime[extname(target)] || 'application/octet-stream')
       res.setHeader('cache-control', 'no-store')
       res.end(data)
@@ -39,10 +40,10 @@ async function run(t, directory = dist) {
   const url = `http://127.0.0.1:${server.address().port}/`
   return {
     context,
-    async page() {
+    async page(path = "") {
       const page = await context.newPage()
       page.setDefaultTimeout(5000)
-      await page.goto(url)
+      await page.goto(new URL(path, url).href)
       return page
     },
     intercept(handler) { serve = handler },
@@ -50,9 +51,8 @@ async function run(t, directory = dist) {
 }
 
 async function worker(page) {
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
-  if (!await page.evaluate(() => Boolean(navigator.serviceWorker.controller))) await page.reload()
-  await page.waitForFunction(() => navigator.serviceWorker.controller)
+  await page.waitForFunction(() =>
+    navigator.serviceWorker.controller?.scriptURL === new URL('./sw.js', location.href).href)
 }
 
 test('updated shell is available after consent', { timeout: 20000 }, async t => {
@@ -75,6 +75,25 @@ test('updated shell is available after consent', { timeout: 20000 }, async t => 
   assert.doesNotMatch(await page.title(), / updated$/)
   await page.getByRole('button', { name: 'Update now' }).press('Enter')
   await page.waitForFunction(() => document.title.endsWith(' updated'))
+})
+
+test('a nested copy has its own shell cache and checklist', async t => {
+  const app = await run(t)
+  const root = await app.page()
+  await worker(root)
+  await root.getByRole('switch', { name: 'Write the notes' }).press('Space')
+  await root.getByRole('switch', { name: 'Write the notes', checked: true }).waitFor()
+  app.intercept((file, data, pathname) => file.endsWith('/index.html') && pathname.startsWith('/copy/')
+    ? data.toString().replace('</title>', ' copy</title>') : data)
+  const copy = await app.page('copy/')
+  assert.match(await copy.title(), / copy$/)
+  await worker(copy)
+  await copy.getByRole('switch', { name: 'Write the notes', checked: false }).waitFor()
+  await app.context.setOffline(true)
+  await copy.reload()
+  await root.reload()
+  assert.match(await copy.title(), / copy$/)
+  assert.doesNotMatch(await root.title(), / copy$/)
 })
 
 test('two tabs keep both changes', { timeout: 20000 }, async t => {

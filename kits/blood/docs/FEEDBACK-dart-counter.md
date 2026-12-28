@@ -119,3 +119,26 @@ the app works offline (seen).
 Storage can stay on `localStorage`, which is simple and answers at once but is limited to about 5 MB, or move to
 IndexedDB, which has room but needs saves that finish later. Contract: "show new state once it is stored". Suggestion:
 start with `localStorage` behind `Platform`, report a full store clearly, and move only when an app needs the space.
+
+## Kit follow-up
+
+| Feedback | Result |
+| --- | --- |
+| Host access and polling | Shared Platform service, separate browser bridge and one host-change event. The checklist reads host state during initialization and in handlers. |
+| Storage and concurrent tabs | Local storage scoped to the app URL. Web Locks and a stale-value check protect writes. The native layer checks read errors and saves atomically. |
+| Offline and updates | Complete caches are isolated by scope. Builds are identified by their contents and the shell stays on its current version until consent. |
+| Full-height view, theme and text | Scrollable full-height web shell, live browser appearance, measured notice wrapping, and themed labels. Native starts with the palette indicated by `GTK_THEME` and defaults to light. Live desktop theme changes are still open. |
+| Backups, wake lock and language | Versioned backups are checked before confirmation. Native export uses unique names and native import accepts a file path. Browser wake lock follows the saved setting. The page language follows the displayed English or German. |
+| Generated app | The checklist, Platform, layout helpers and tests ship with the kit. The generator inserts the slug and display name, records kit-owned files, and preserves the manifest's description. |
+
+The old web starter failed the update regression in Chromium. A browser run against the dart counter's
+existing build also reproduced the lost first write across two tabs. The dart counter was read only.
+
+Verified on Linux x86-64 with Blood 0.0.25 and headless Chromium using Canvas 2D. Blood check, tests, lint,
+web and native builds passed. Chromium exercised reload, two tabs, a concurrent stale write, full,
+damaged and unreadable stores, offline, update consent, theme changes, German, backup download and
+restore, and wake-lock request and release with a mock. Inspected 390 px and 1200 px screenshots and the
+wrapped storage notice at 280 px.
+
+Native window behavior and native backup I/O, browser wake-lock behavior on a physical device,
+WebGPU, other browsers, mobile hardware, screen readers and Arch packaging were not verified.

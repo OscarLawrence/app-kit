@@ -4,7 +4,6 @@ package blood
 
 import (
 	"bytes"
-	_ "embed"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -18,9 +17,6 @@ import (
 	"github.com/OscarLawrence/app-kit/internal/project"
 )
 
-//go:embed README.md.in
-var readme string
-
 const installLicenses = `    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" \
         "$startdir/../../LICENSE" "$startdir/../../LICENSE-APP-KIT"
 `
@@ -30,8 +26,8 @@ var Kit = kit.Kit{
 	Name:    "blood",
 	Summary: "installable web apps and Linux desktop apps in Blood",
 	Sources: []string{".gitignore", "AGENTS.md", "LICENSE", "README.md.in", "package.blood", "package.lock",
-		"packaging", "scripts", "src", "web"},
-	Owned: []string{"src/web.blood", "web/js", "web/ui.wgsl", "scripts", "packaging"},
+		"e2e", "packaging", "scripts", "src", "web"},
+	Owned: []string{"src/desktop.blood", "src/kit", "src/web.blood", "web/js", "web/sw.js", "web/ui.wgsl", "scripts", "packaging"},
 	New: func(flags *flag.FlagSet) func(fs.FS, kit.App, *kit.Prompt) (kit.Fill, error) {
 		name := flags.String("display-name", "", "name shown to users (default: made from the slug)")
 		return func(files fs.FS, app kit.App, _ *kit.Prompt) (kit.Fill, error) { return prepare(files, app, *name) }
@@ -76,15 +72,18 @@ func prepare(files fs.FS, app kit.App, displayName string) (kit.Fill, error) {
 		"web/manifest.webmanifest": {
 			{`"name": "Blood App Kit"`, `"name": ` + quoted, 1},
 			{`"short_name": "Blood App Kit"`, `"short_name": ` + quoted, 1},
-			{`"description": "A local-first starter app in Blood"`, `"description": ` + quoted, 1},
 		},
-		"web/sw.js":         {{`APP_ID = "blood-app-kit"`, `APP_ID = ` + slugQuoted, 1}},
-		"src/desktop.blood": {{`ui.run("Blood App Kit",`, `ui.run(` + quoted + `,`, 1}},
+		"src/kit/platform.blood": {{`APP_SLUG: str = "blood-app-kit"`, `APP_SLUG: str = ` + slugQuoted, 1}},
+		"src/desktop.blood":      {{`ui.run("Blood App Kit",`, `ui.run(` + quoted + `,`, 1}},
 		desktop: {
 			{`Name=Blood App Kit`, `Name=` + name, 1},
 			{`Exec=/usr/bin/blood-app-kit`, `Exec=/usr/bin/` + slug, 1},
 		},
 		"packaging/arch/PKGBUILD": {{`pkgname=blood-app-kit`, `pkgname=` + slug, 1}},
+	}
+	readme, err := fs.ReadFile(files, "README.md.in")
+	if err != nil {
+		return nil, err
 	}
 	output := map[string][]byte{}
 	err = fs.WalkDir(files, ".", func(path string, entry fs.DirEntry, err error) error {
@@ -122,7 +121,7 @@ func prepare(files fs.FS, app kit.App, displayName string) (kit.Fill, error) {
 		return nil, fmt.Errorf("the kit snapshot lacks files that carry the app's identity: %v", edits)
 	}
 	output["LICENSE"] = []byte(licenseText)
-	output["README.md"] = []byte(strings.ReplaceAll(readme, "@NAME@", name))
+	output["README.md"] = []byte(strings.NewReplacer("@NAME@", name, "@SLUG@", slug).Replace(string(readme)))
 	arch := "LicenseRef-Proprietary"
 	if app.License == kit.MIT {
 		arch = "MIT"
@@ -178,6 +177,7 @@ func doctor(r *host.Report, env host.Environment) error {
 	}
 
 	r.Section("web")
+	r.Version(env, "Python 3", "python3", "Install Python 3 for the web build.", 3)
 	server := ""
 	for _, names := range [][]string{
 		{"google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "firefox"},

@@ -29,5 +29,12 @@ async function respond(request) {
 
 self.addEventListener('fetch', event => {
   const { request } = event
-  if (request.method === 'GET' && request.url.startsWith(scope)) event.respondWith(respond(request))
+  if (request.method !== 'GET' || !request.url.startsWith(scope)) return
+  // A second copy can live under this scope, even before its own worker installs.
+  if (request.mode === 'navigate') {
+    const path = new URL(request.url).pathname
+    const base = new URL(scope).pathname
+    if (path !== base && path !== base + 'index.html') return
+  }
+  event.respondWith(respond(request))
 })

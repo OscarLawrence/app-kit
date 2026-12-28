@@ -1,39 +1,36 @@
 # Blood App Kit
 
-An App Kit starter for local-first apps in Blood. A generated app is an installable web app (PWA). The same
-Blood view can also build as a native Linux desktop binary.
+An App Kit starter for installable, offline web apps and optional Linux desktop apps in Blood.
+The kit itself is a working checklist with local storage, backups, and tests. App Kit copies it
+and fills in its identity.
 
-The app in this directory is a working example. App Kit copies it and replaces the identity strings. The kit
-ships Blood's browser host files in `web/js/` and `web/ui.wgsl`, because the installed Blood toolchain does not
-include them.
-
-## Structure
-
-- `package.blood` and `package.lock`: toolchain pin `0.0.25`, `ui` and `ui.web` packages, locked contents.
-- `src/view.blood`: the shared checklist view (`Model`, `Msg`, `draw`, `on`).
-- `src/web.blood`: the Wasm export wrapper that the browser host calls.
-- `src/desktop.blood`: the optional native entry with `ui.run`.
-- `web/`: the PWA shell, manifest, service worker, icons, vendored host JavaScript and shader.
-- `scripts/`: `build-web.sh` and `build-native.sh`.
-- `packaging/arch/`: PKGBUILD and desktop entry for the native binary.
-- `README.md.in`: the generated app's README, with `@NAME@`.
+- `src/view.blood`, the checklist backup and language files, and their tests are the example app.
+- `src/kit/` provides `Platform` and the shared UI helpers. The browser bridge reports storage, theme,
+  language, backup selection and update changes through one host event. Native storage uses atomic file writes.
+- `src/web.blood` and `src/desktop.blood` connect the same view to each host.
+- `web/js/bridge.js` handles browser services. The other host files build on Blood's browser host.
+  `web/sw.js` serves the complete version in use until the person accepts a downloaded update.
+- `e2e/` contains the Chromium tests. `README.md.in` is the generated app README.
 
 ## Verify
 
 ```sh
 export PATH="$HOME/.blood/bin:$PATH"
 blood check
+blood test
+blood lint
 bash scripts/build-web.sh
 bash scripts/build-native.sh
+npm ci --prefix e2e
+npm exec --prefix e2e -- playwright install chromium
+node e2e/browser.cjs
 ```
 
-Serve `dist/` on localhost and open it in a browser. Run the native binary from a desktop session.
+Serve `dist/` on localhost or HTTPS. Run `./dist/blood-app-kit` from a Linux desktop session.
+The generated README lists the required tools and explains app storage and backups.
 
-## Identity strings
+## Identity
 
-`app-kit new blood` replaces these exact strings, with a count check:
-
-- `blood-app-kit`: package name, `APP_ID` in `web/sw.js`, PKGBUILD `pkgname`, desktop `Exec`, and the desktop
-  file name.
-- `Blood App Kit`: page title, manifest name and short name, desktop window title, desktop entry name.
-- `A local-first starter app in Blood`: manifest description.
+The generator sets the package and desktop launcher slug, `APP_SLUG` used for native storage and
+backup identity, and the web and desktop display names. It keeps the manifest description available
+for the app developer to edit. Web storage and update caches are scoped by the deployed URL.

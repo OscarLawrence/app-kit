@@ -12,6 +12,8 @@ The newest version here is the current one: CI releases it once it is on `main` 
 ### Changed
 
 - The kits moved from their own repositories into `kits/`.
+- New Blood apps save the checklist locally, offer offline updates with consent, follow web system appearance,
+  and include backups, German labels, a browser wake lock, and unit and browser tests.
 
 ## 0.1.1
 
