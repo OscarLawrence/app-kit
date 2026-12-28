@@ -1,0 +1,29 @@
+pkgname=blood-app-kit
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Local-first app made with Blood'
+arch=('x86_64')
+depends=('glibc' 'gcc-libs' 'fontconfig' 'freetype2' 'harfbuzz' 'libxcb' 'libxkbcommon' 'wayland' 'vulkan-icd-loader' 'libglvnd' 'wgpu-native')
+makedepends=('clang')
+optdepends=('vulkan-driver: Vulkan rendering' 'ttf-font: desktop text')
+
+prepare() {
+    cd "$startdir/../.."
+    blood pkg fetch
+}
+
+build() {
+    cd "$startdir/../.."
+    blood build preview.main --release -o "$srcdir/$pkgname"
+}
+
+check() {
+    cd "$startdir/../.."
+    blood check
+}
+
+package() {
+    install -Dm755 "$srcdir/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "$startdir/$pkgname.desktop" \
+        "$pkgdir/usr/share/applications/$pkgname.desktop"
+}
