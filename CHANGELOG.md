@@ -3,6 +3,12 @@
 The newest version here is the current one: CI releases it once it is on `main` and all tests pass. See
 [Release](README.md#release).
 
+## Unreleased
+
+### Added
+
+- The `blood` kit: installable web apps (PWA) and optional Linux desktop apps in Blood.
+
 ## 0.1.1
 
 ### Changed

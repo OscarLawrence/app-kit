@@ -1,0 +1,74 @@
+# @NAME@
+
+A local-first app made with Blood. It is an installable web app (PWA). The same view can also build as a native
+Linux desktop binary.
+
+## Needs
+
+- Blood 0.0.25. Install it from https://github.com/anomalyco/blood and add `~/.blood/bin` to `PATH`
+  (`export PATH="$HOME/.blood/bin:$PATH"`).
+- Clang 16 or newer.
+- `wasm-ld` for the web build. It comes with `lld`. If it is not on `PATH`, set `BLOOD_WASM_LD=/path/to/wasm-ld`.
+  With Rust installed, the build script can also use the `wasm-ld` in the Rust sysroot.
+- For the optional native build: `wgpu-native`, a Vulkan loader and driver, and a Wayland or X11 desktop.
+  On Arch Linux: `sudo pacman -S --needed clang lld wgpu-native vulkan-icd-loader libglvnd wayland libxcb libxkbcommon fontconfig freetype2 harfbuzz`.
+
+`package.blood` pins Blood with `toolchain: "0.0.25"`. `package.lock` pins all package contents. The first build
+fetches the `ui` and `ui.web` packages from the Blood release tag. To fetch them first, run `blood pkg fetch`.
+
+## Build and run the web app
+
+```sh
+bash scripts/build-web.sh
+python3 -m http.server 8080 --directory dist
+```
+
+Open http://localhost:8080 in a browser. The browser menu can install the app. To test the installed app or
+offline mode, serve `dist/` over HTTPS or on localhost. Put `dist/` on any static host to publish it. A subfolder
+works too.
+
+## Build and run the native app (optional)
+
+```sh
+bash scripts/build-native.sh
+./dist/<your app name>
+```
+
+The binary opens a window with the same view. Close the window to exit. The native build needs the desktop
+libraries listed above.
+
+## Build and install an Arch package
+
+From the project root, enter the packaging directory and run `makepkg` as your regular user:
+
+```sh
+cd packaging/arch
+makepkg
+sudo pacman -U "$(makepkg --packagelist)"
+gio launch /usr/share/applications/<your app name>.desktop
+```
+
+The recipe builds from this checkout with the committed lockfile. Keep the package version in sync with
+`package.blood`. Increase `pkgrel` for packaging changes within the same version.
+
+## Make it yours
+
+1. Edit `src/view.blood`. It holds the example checklist model, the messages, and the draw and update functions.
+2. Edit the page text in `web/index.html`, `web/manifest.webmanifest` and `web/sw.js`.
+3. Replace the pictures in `web/icons/`.
+4. Check `LICENSE`. The kit's own code stays under the MIT license in `LICENSE-APP-KIT`. Keep that file.
+5. Adjust `AGENTS.md` to the app.
+
+The wrapper `src/web.blood`, the browser host in `web/js/`, the shader `web/ui.wgsl`, the build scripts and the
+packaging files belong to the kit. Changes to them belong in the kit repository, too.
+
+## Known gap
+
+The example keeps its state in memory only. A reload or a restart starts with an empty checklist. There is no
+storage bridge yet. Add local storage before using the app for data that must last.
+
+## After the first release
+
+- Do not change `APP_ID` in `web/sw.js`. It names the offline cache. Change the cache version in `CACHE` when
+  the shell files change.
+- Update `APP_ID` only with a plan to clear old caches.

@@ -8,6 +8,7 @@ in [docs/CONTRACT.md](docs/CONTRACT.md).
 | `pwa`  | installable, offline web apps in TypeScript and Preact | [pwa-app-kit](https://github.com/OscarLawrence/pwa-app-kit)       |
 | `qt`   | native desktop and mobile apps in C++ and Qt Quick     | [app-kit-for-qt](https://github.com/OscarLawrence/app-kit-for-qt) |
 | `gpui` | native Linux desktop apps in Rust and GPUI             | [app-kit-for-gpui](https://github.com/OscarLawrence/app-kit-for-gpui) |
+| `blood` | installable web apps and Linux desktop apps in Blood | [blood-app-kit](https://github.com/OscarLawrence/blood-app-kit)      |
 
 ## Use it
 
@@ -75,7 +76,7 @@ identical bytes.
 
 ## State
 
-`new`, `doctor` and `install-skill` work for all three kits. The CLI comes from App Kit for Qt at commit `a5dd6e2`.
+`new`, `doctor` and `install-skill` work for all kits. The CLI comes from App Kit for Qt at commit `a5dd6e2`.
 
 Planned: store preparation with the first real app that needs it, a report from it back to the kit, and shared design
 tokens. See the contract.
