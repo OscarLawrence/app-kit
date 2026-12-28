@@ -1,3 +1,4 @@
+import { createBridge, HOST_CHANGED } from './bridge.js'
 import { EV, A11Y_ACT, ROLE, A11Y_FLAG, CTRL_OVERLAY, EDIT_OP, STRIDE } from './abi.js'
 import { bindEditor } from './editor.js'
 import { openWindow } from './window.js'
@@ -894,15 +895,19 @@ export async function start(opts = {}) {
     target.addEventListener(type, fn, opts)
     cleanups.push(() => target.removeEventListener(type, fn, opts))
   }
+  const bridge = createBridge(() => send(HOST_CHANGED))
+  cleanups.push(bridge.close)
   let ui
   try {
-    ui = await openWindow(bytes, posFinite(surface.clientWidth), height, matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ui = await openWindow(bytes, posFinite(surface.clientWidth), height, matchMedia('(prefers-reduced-motion: reduce)').matches, bridge)
   } catch (err) {
+    bridge.close()
     destroyRenderer()
     removeCreatedOverlays()
     throw err
   }
   if (startupLoss) {
+    bridge.close()
     destroyRenderer()
     removeCreatedOverlays()
     try { ui?.close() } catch {}

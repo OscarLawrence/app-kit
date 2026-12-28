@@ -10,7 +10,7 @@ struct State {
 @export("open_surface")
 pub fn open_surface(width: f32, height: f32, reduced: bool) -> u64 {
     std.hot.box_new<State>(State {
-        model: Model {}
+        model: provide { Platform.Web } { initial_model() }
         surface: ui.web.Surface.open<Msg>(width, height, reduced)
     })
 }
@@ -26,7 +26,16 @@ pub fn step_surface(
 ) -> u32 {
     let .Some(s) = std.hot.try_box_take<State>(handle) else { return 0u32 }
     defer { std.hot.box_put<State>(handle, move s) }
-    let h = s.surface.step_with(mut s.model, now_ns, kind, mods, a, b, draw, on)
+    let h = provide { Platform.Web } {
+        if kind == 100u32 {
+            host_changed(mut s.model)
+            s.surface.win.invalidate()
+        }
+        let event = if kind == 100u32 { 0u32 } else { kind }
+        s.surface.step_with(mut s.model, now_ns, event, mods, a, b, draw, |mut model, move msg, move cmds| {
+            on(mut model, move msg, move cmds)
+        })
+    }
     ui.web.write_header(h, mut header)
 }
 
@@ -36,7 +45,11 @@ pub fn edit_surface(
 ) -> bool {
     let .Some(s) = std.hot.try_box_take<State>(handle) else { return false }
     defer { std.hot.box_put<State>(handle, move s) }
-    s.surface.edit_with(mut s.model, id, time_ns, basis, command, anchor, caret, data, draw, on)
+    provide { Platform.Web } {
+        s.surface.edit_with(mut s.model, id, time_ns, basis, command, anchor, caret, data, draw, |mut model, move msg, move cmds| {
+            on(mut model, move msg, move cmds)
+        })
+    }
 }
 
 // Reborrow `out` as `out[0u64..len]` so its scope ends before `defer` restores `s`

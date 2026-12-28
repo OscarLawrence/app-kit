@@ -37,9 +37,9 @@ function toBasisU64(basis, fallback) {
 // The control names, ordering, values and clipped positions all come from Blood.
 // Every plane buffer grows lazily on demand via `blood_alloc` / `blood_free` so no
 // fixed item cap exists and unused planes allocate nothing.
-export async function openWindow(bytes, width, height, reduced) {
-  const { module, instance: { exports: e } } = await WebAssembly.instantiate(bytes, {})
-  if (WebAssembly.Module.imports(module).length) throw Error('Unexpected imports')
+export async function openWindow(bytes, width, height, reduced, bridge) {
+  const { instance: { exports: e } } = await WebAssembly.instantiate(bytes, bridge.imports)
+  bridge.attach(e)
   let dead = false
   let lastFocus = 0n
   let lastFocusRev = 0n

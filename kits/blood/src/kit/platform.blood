@@ -1,0 +1,90 @@
+namespace preview
+
+pub enum Loaded { Missing, Data(str), Unreadable }
+@derive(Copy, Eq)
+pub enum Saved { Idle, Pending, Ok, Full, Conflict, Failed }
+
+pub service Platform {
+    fn load() -> Loaded
+    fn save(expected: str, text: str) -> Saved
+    fn save_result() -> Saved
+}
+
+extern service BrowserHost {
+    fn load_size() -> i32 = "host_load_size";
+    fn load_bytes(mut out: [u8]) -> u32 = "host_load_bytes";
+    fn save(expected: [u8], data: [u8]) -> u32 = "host_save";
+    fn save_result() -> u32 = "host_save_result";
+}
+
+fn web_result(code: u32) -> Saved {
+    match code {
+        0u32 => .Idle
+        1u32 => .Pending
+        2u32 => .Ok
+        3u32 => .Full
+        4u32 => .Conflict
+        _ => .Failed
+    }
+}
+
+pub layer Platform.Web: Platform needs { BrowserHost } {
+    fn load() -> Loaded {
+        let n = BrowserHost.load_size()
+        if n == -1i32 { return .Missing }
+        if n < 0i32 { return .Unreadable }
+        if n == 0i32 { return .Data("") }
+        let size = n.to_u64()
+        let bytes = Vec.filled<u8>(size, 0u8)
+        let out: [u8] = std.buf.slice_mut<u8>(mut bytes.items, 0u64, size)
+        if BrowserHost.load_bytes(mut out) != size.to_u32() { return .Unreadable }
+        try { .Data(std.text.from_utf8(bytes)?) } catch { std.Malformed => .Unreadable }
+    }
+    fn save(expected: str, text: str) -> Saved {
+        web_result(BrowserHost.save(std.bytes.of_str(expected), std.bytes.of_str(text)))
+    }
+    fn save_result() -> Saved { web_result(BrowserHost.save_result()) }
+}
+
+pub const APP_SLUG: str = "blood-app-kit"
+
+fn data_dir() -> Option<str> needs { std.sys.Env } {
+    if std.sys.Env.var("XDG_DATA_HOME") is .Some(dir) {
+        if dir.starts_with("/") { return .Some("${dir}/${APP_SLUG}") }
+    }
+    if std.sys.Env.var("HOME") is .Some(home) {
+        if home.starts_with("/") { return .Some("${home}/.local/share/${APP_SLUG}") }
+    }
+    .None
+}
+
+fn read_native(path: str) -> Loaded needs { std.sys.Fs } {
+    try {
+        if !std.sys.Fs.exists(path)? { return .Missing }
+        .Data(std.sys.Fs.read_text(path)?)
+    } catch { std.Malformed | std.sys.IoError => .Unreadable }
+}
+
+pub layer Platform.Native: Platform needs { std.sys.Fs, std.sys.Env } {
+    fn load() -> Loaded {
+        let .Some(dir) = data_dir() else { return .Unreadable }
+        read_native("${dir}/state")
+    }
+    fn save(expected: str, text: str) -> Saved {
+        let .Some(dir) = data_dir() else { return .Failed }
+        let path = "${dir}/state"
+        try {
+            std.sys.Fs.make_dir_all(dir)?
+            let lock = std.sys.Fs.lock_path("${dir}/state.lock")?
+            defer std.sys.Fs.Lock.release(move lock)
+            match read_native(path) {
+                .Missing => { if expected != "" { return .Conflict } }
+                .Data(current) => { if current != expected || current == "" { return .Conflict } }
+                .Unreadable => return .Failed
+            }
+            std.sys.Fs.write_atomic(path, std.bytes.of_str(text))?
+            .Ok
+        } catch { std.sys.IoError => .Failed }
+    }
+    fn save_result() -> Saved { .Idle }
+}

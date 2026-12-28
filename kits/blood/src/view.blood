@@ -1,4 +1,4 @@
-/// A small in-memory checklist. The same view runs in the browser and on the
+/// A small persistent checklist. The same view runs in the browser and on the
 /// desktop.
 namespace preview
 
@@ -9,6 +9,80 @@ pub enum Msg { Toggle(u64), Clear }
 
 pub struct Model {
     done: [bool; 3] = [false, false, false]
+    stored: str = ""
+    blocked: bool = false
+    pending: bool = false
+    notice: str = ""
+}
+
+fn encode(done: [bool; 3]) -> str {
+    let a = if done[0] { "1" } else { "0" }
+    let b = if done[1] { "1" } else { "0" }
+    let c = if done[2] { "1" } else { "0" }
+    "1:${a}${b}${c}"
+}
+
+fn decode(text: str) -> Option<[bool; 3]> {
+    let bytes = std.bytes.of_str(text)
+    if bytes.len() != 5u64 || bytes[0] != 49u8 || bytes[1] != 58u8 { return .None }
+    let done = [false, false, false]
+    for i in 0..3u64 {
+        match bytes[i + 2u64] {
+            48u8 => {}
+            49u8 => done[i] = true
+            _ => return .None
+        }
+    }
+    .Some(done)
+}
+
+fn reload(mut s: Model) needs { Platform } {
+    match Platform.load() {
+        .Missing => {
+            s.done = [false, false, false]
+            s.stored = ""
+            s.blocked = false
+        }
+        .Data(text) => {
+            if decode(text) is .Some(done) {
+                s.done = done
+                s.stored = text
+                s.blocked = false
+            } else {
+                s.blocked = true
+                s.notice = "Storage is damaged. Data was kept."
+            }
+        }
+        .Unreadable => {
+            s.blocked = true
+            s.notice = "Storage could not be read."
+        }
+    }
+}
+
+pub fn initial_model() -> Model needs { Platform } {
+    let s = Model {}
+    reload(mut s)
+    s
+}
+
+fn saved(mut s: Model, result: Saved) needs { Platform } {
+    s.pending = result == .Pending
+    match result {
+        .Ok => { s.notice = ""
+            reload(mut s) }
+        .Conflict => { s.notice = "Storage changed. Try again."
+            reload(mut s) }
+        .Full => s.notice = "Storage is full. Checklist was not saved."
+        .Failed => s.notice = "Checklist could not be saved."
+        _ => {}
+    }
+}
+
+pub fn host_changed(mut s: Model) needs { Platform } {
+    let result = Platform.save_result()
+    if result != .Idle { saved(mut s, result) }
+    else if !s.pending { reload(mut s) }
 }
 
 pub fn draw(s: Model, mut v: ui.View<Msg>) {
@@ -24,7 +98,7 @@ pub fn draw(s: Model, mut v: ui.View<Msg>) {
     })
     let btn = ui.kit.ButtonStyle {
         kind: .Secondary, size: .Md, radius: 10.0, fill: true
-        disabled: done == 0
+        disabled: done == 0 || s.pending || s.blocked
     }
     v.col("root", ui.Box { h: .Fill, gap: 16.0, style: root }) { mut v =>
         v.row("head", ui.Box { align: .Center }) { mut v =>
@@ -39,13 +113,18 @@ pub fn draw(s: Model, mut v: ui.View<Msg>) {
             }
         }
         ui.kit.button(mut v, "clear", "Clear all", btn, .Dark, .Clear)
+        if s.notice != "" { v.text("notice", s.notice, muted) }
     }
 }
 
-pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { Platform } {
+    if s.pending || s.blocked { return cmds }
+    let done = s.done
     match msg {
-        .Toggle(i) => s.done[i] = !s.done[i]
-        .Clear => { for i in 0..3u64 { s.done[i] = false } }
+        .Toggle(i) => done[i] = !done[i]
+        .Clear => done = [false, false, false]
     }
+    let result = Platform.save(s.stored, encode(done))
+    saved(mut s, result)
     cmds
 }

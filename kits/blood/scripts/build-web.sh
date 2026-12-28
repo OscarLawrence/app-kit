@@ -17,11 +17,26 @@ if [[ -z ${BLOOD_WASM_LD:-} ]] && ! command -v wasm-ld >/dev/null 2>&1 && comman
     if [[ -n $wasm_ld ]]; then export BLOOD_WASM_LD=$wasm_ld; fi
 fi
 
+# Blood 0.0.25 applies common linker flags to native tests as well.
+# Pass the Wasm import flag through a wrapper for this build only.
+wasm_ld=${BLOOD_WASM_LD:-$(command -v wasm-ld || true)}
+[[ -n $wasm_ld ]] || { echo "Install wasm-ld or set BLOOD_WASM_LD." >&2; exit 1; }
+wrapper=$(mktemp -d /tmp/blood-wasm-linker.XXXXXXXX)
+trap 'rm -rf -- "$wrapper"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+cat > "$wrapper/wasm-ld" <<'WRAPPER'
+#!/usr/bin/env bash
+exec "$BLOOD_APP_WASM_LD" --allow-undefined "$@"
+WRAPPER
+chmod +x "$wrapper/wasm-ld"
+export BLOOD_APP_WASM_LD="$wasm_ld" BLOOD_WASM_LD="$wrapper/wasm-ld"
+
 rm -rf dist
 mkdir -p dist/icons
 cp web/index.html web/manifest.webmanifest web/sw.js web/ui.wgsl dist/
 cp web/icons/*.png dist/icons/
-cp web/js/{abi.js,trap.js,host.js,window.js,render.js,editor.js} dist/
+cp web/js/{bridge.js,abi.js,trap.js,host.js,window.js,render.js,editor.js} dist/
 
 "$blood" build "$pkg" --cdylib --target wasm32-unknown-unknown -o dist/surface.wasm
 echo "Built dist/. Serve it with: python3 -m http.server 8080 --directory dist"

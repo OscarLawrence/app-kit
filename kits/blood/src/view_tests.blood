@@ -1,0 +1,14 @@
+namespace preview
+
+test "checklist storage round trips every combination" {
+    for bits in 0u64..8u64 {
+        let done = [bits % 2u64 == 1u64, bits / 2u64 % 2u64 == 1u64, bits / 4u64 == 1u64]
+        assert decode(encode(done)) == .Some(done)
+    }
+}
+
+test "checklist rejects malformed and unknown storage" {
+    for bad in ["", "2:001", "1:01", "1:0100", "1:0é", "1:002"] {
+        assert decode(bad).is_none()
+    }
+}

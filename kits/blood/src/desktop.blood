@@ -2,5 +2,5 @@
 namespace preview
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } { ui.run("Blood App Kit", 400.0, 320.0, Model {}, draw, on) }
+    provide { ui.WindowHost, std.sys.Host, Platform.Native } { ui.run("Blood App Kit", 400.0, 320.0, initial_model(), draw, |mut s, move msg, move cmds| { on(mut s, move msg, move cmds) }) }
 }
