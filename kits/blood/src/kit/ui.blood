@@ -1,0 +1,70 @@
+namespace preview
+
+fn page_header(mut v: ui.View<Msg>, colors: ui.Theme, heading: str, detail: str) {
+    let title = v.style(ui.Style {
+        font: ui.Font.sized(20.0, ui.FACE_SEMIBOLD), color: .Some(colors.text)
+    })
+    let muted = v.style(ui.Style { color: .Some(colors.muted) })
+    v.row("head", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
+        v.text_box("title", heading, .Fill, .Hug, title)
+        v.text("detail", detail, muted)
+    }
+}
+
+fn card_style(mut v: ui.View<Msg>, colors: ui.Theme) -> ui.StyleId {
+    v.style(ui.Style {
+        radius: 12.0, corners: .Squircle, bg: .Some(colors.surface)
+        border_w: 1.0, border: .Some(colors.border), clip_children: true
+    })
+}
+
+// The browser host paints each text run on one canvas line. Measure words
+// using the same view font and emit one run per line on both targets.
+fn paragraph(mut v: ui.View<Msg>, text: str, width: f32, font: ui.Font, style: ui.StyleId) {
+    let line = ""
+    let i = 0u64
+    for word in text.split(" ") {
+        let candidate = if line == "" { word.clone() } else { "${line} ${word}" }
+        if line != "" && v.measure_text(candidate, font) > width {
+            v.text_box("line${i}", line, .Fill, .Hug, style)
+            i += 1u64
+            line = word.clone()
+        } else {
+            line = candidate
+        }
+    }
+    if line != "" { v.text_box("line${i}", line, .Fill, .Hug, style) }
+}
+
+fn notice(mut v: ui.View<Msg>, colors: ui.Theme, text: str, width: f32) {
+    let card = card_style(mut v, colors)
+    let font = ui.Font.sized(14.0, ui.FACE_REGULAR)
+    let ink = v.style(ui.Style { color: .Some(colors.text), font: font })
+    v.col("notice", ui.Box { pad: ui.Insets.all(12.0), style: card }) { mut v =>
+        paragraph(mut v, text, width - 24.0, font, ink)
+    }
+}
+
+fn button(mut v: ui.View<Msg>, look: ui.tokens.Theme, key: str, label: str, disabled: bool, msg: Msg) {
+    ui.kit.button(mut v, key, label, ui.kit.ButtonStyle {
+        kind: .Secondary, size: .Md, radius: 10.0, fill: true, disabled: disabled
+    }, look, msg)
+}
+
+fn checklist_item(mut v: ui.View<Msg>, colors: ui.Theme, label: str, checked: bool, msg: Msg) {
+    let action = v.style(ui.Style {
+        color: .Some(colors.text), bg: .Some(colors.surface)
+        hover_bg: .Some(colors.border), pressed_bg: .Some(colors.border)
+        pad: ui.Insets { left: 16.0, right: 48.0, top: 12.0, bottom: 12.0 }
+    })
+    let mark = v.style(ui.Style { color: .Some(colors.text) })
+    v.stack(label, ui.Box { h: .Fixed { pt: 44.0 } }) { mut v =>
+        v.button_box("action", label, .Fill, .Fill, action, msg)
+        v.describe_switch(checked)
+        v.row("mark", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(16.0, 0.0) }) { mut v =>
+            v.decorative()
+            v.space()
+            v.text("state", if checked { "✓" } else { "○" }, mark)
+        }
+    }
+}

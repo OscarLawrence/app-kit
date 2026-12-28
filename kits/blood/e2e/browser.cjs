@@ -58,6 +58,11 @@ test('updated shell is available after consent', { timeout: 20000 }, async t => 
     return data
   })
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update().then(() => true))
+  await page.waitForFunction(async () => {
+    const { versions } = await import('/versions.js')
+    return (await versions(location.href)).length === 2
+  })
+  await page.getByRole('button', { name: 'Update now' }).waitFor()
   await page.reload()
   assert.doesNotMatch(await page.title(), / updated$/)
   await page.getByRole('button', { name: 'Update now' }).press('Enter')
@@ -83,12 +88,16 @@ const storageKey = page => `blood:${page.url()}:state`
 test('full storage leaves the checklist unchanged', async t => {
   const app = await run(t)
   const page = await app.page()
+  await page.setViewportSize({ width: 280, height: 700 })
   await page.evaluate(() => {
     Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError') }
   })
   await page.getByRole('switch', { name: 'Write the notes' }).press('Space')
   await page.getByRole('switch', { name: 'Write the notes', checked: false }).waitFor()
   assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey(page)), null)
+  if (process.env.BLOOD_SCREENSHOTS) await page.screenshot({
+    path: resolve(process.env.BLOOD_SCREENSHOTS, 'phone-full-storage.png'),
+  })
 })
 
 test('damaged storage is kept', async t => {
@@ -110,4 +119,25 @@ test('checklist opens and saves offline', async t => {
   await page.getByRole('switch', { name: 'Write the notes', checked: true }).waitFor()
   await page.reload()
   await page.getByRole('switch', { name: 'Write the notes', checked: true }).waitFor()
+})
+
+test('system theme switches while the checklist is open', async t => {
+  const app = await run(t)
+  const page = await app.page()
+  const pixelMatches = light => {
+    const [r, g, b] = document.querySelector('#back').getContext('2d').getImageData(4, 4, 1, 1).data
+    const value = (r + g + b) / 3
+    return light ? value > 200 : value < 60
+  }
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.getByRole('switch', { name: 'Write the notes' }).waitFor()
+  await page.waitForFunction(pixelMatches, true)
+  const screenshots = process.env.BLOOD_SCREENSHOTS
+  if (screenshots) await page.screenshot({ path: resolve(screenshots, 'phone-light.png') })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.waitForFunction(pixelMatches, false)
+  await page.setViewportSize({ width: 1200, height: 800 })
+  await page.waitForFunction(() => document.querySelector('#back').width === 1200)
+  if (screenshots) await page.screenshot({ path: resolve(screenshots, 'wide-dark.png') })
+  assert.equal(await page.locator('#surface').evaluate(el => el.clientHeight), 800)
 })

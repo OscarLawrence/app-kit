@@ -8,6 +8,8 @@ export function createBridge(changed) {
   const key = `blood:${scope}:state`
   const encoder = new TextEncoder()
   const decoder = new TextDecoder('utf-8', { fatal: true })
+  const theme = matchMedia('(prefers-color-scheme: light)')
+  theme.addEventListener('change', changed)
   let memory
   let snapshot
   let result = 0
@@ -56,12 +58,14 @@ export function createBridge(changed) {
         }).catch(() => {})
     },
     close() {
+      theme.removeEventListener('change', changed)
       window.removeEventListener('storage', onStorage)
       document.removeEventListener('visibilitychange', returned)
       registration?.removeEventListener('updatefound', follow)
       registration?.installing?.removeEventListener('statechange', check)
     },
     imports: { env: {
+      host_light() { return Number(theme.matches) },
       host_update_ready() { return Number(updateReady) },
       host_update_failed() { return Number(updateFailed) },
       host_apply_update() {

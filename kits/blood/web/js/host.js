@@ -895,7 +895,7 @@ export async function start(opts = {}) {
     target.addEventListener(type, fn, opts)
     cleanups.push(() => target.removeEventListener(type, fn, opts))
   }
-  const bridge = createBridge(() => send(HOST_CHANGED))
+  const bridge = createBridge(() => { if (ui) send(HOST_CHANGED) })
   cleanups.push(bridge.close)
   let ui
   try {

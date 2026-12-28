@@ -5,6 +5,7 @@ pub enum Loaded { Missing, Data(str), Unreadable }
 pub enum Saved { Idle, Pending, Ok, Full, Conflict, Failed }
 
 pub service Platform {
+    fn light() -> bool
     fn load() -> Loaded
     fn save(expected: str, text: str) -> Saved
     fn save_result() -> Saved
@@ -14,6 +15,7 @@ pub service Platform {
 }
 
 extern service BrowserHost {
+    fn light() -> bool = "host_light";
     fn update_ready() -> bool = "host_update_ready";
     fn update_failed() -> bool = "host_update_failed";
     fn apply_update() = "host_apply_update";
@@ -35,6 +37,7 @@ fn web_result(code: u32) -> Saved {
 }
 
 pub layer Platform.Web: Platform needs { BrowserHost } {
+    fn light() -> bool { BrowserHost.light() }
     fn load() -> Loaded {
         let n = BrowserHost.load_size()
         if n == -1i32 { return .Missing }
@@ -75,6 +78,12 @@ fn read_native(path: str) -> Loaded needs { std.sys.Fs } {
 }
 
 pub layer Platform.Native: Platform needs { std.sys.Fs, std.sys.Env } {
+    fn light() -> bool {
+        if std.sys.Env.var("GTK_THEME") is .Some(theme) {
+            return !theme.ends_with("-dark") && !theme.ends_with(":dark")
+        }
+        true
+    }
     fn load() -> Loaded {
         let .Some(dir) = data_dir() else { return .Unreadable }
         read_native("${dir}/state")
