@@ -31,7 +31,7 @@ jobs:
           cache: false
       - name: Test
         run: |
-          test -z "$(gofmt -l .)"
+          test -z "$(gofmt -l ./*.go cmd internal)"
           go vet ./...
           go test ./...
       # Every runner builds all three targets. The release job compares the checksums,
@@ -48,7 +48,7 @@ jobs:
         run: |
           mkdir -p out/skills out/apps
           "out/dist/$BINARY" install-skill --skills-dir out/skills
-          for kit in pwa qt gpui; do
+          for kit in pwa qt gpui blood; do
             out/skills/make-app/bin/app-kit new "$kit" "probe-$kit" --parent out/apps
             test -f "out/apps/probe-$kit/app-kit.json"
           done

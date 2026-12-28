@@ -32,11 +32,14 @@ func TestPackAndLoad(t *testing.T) {
 		}
 	}
 	run("init", "-q")
-	put("kit/a.txt", "committed")
-	put("other.txt", "not listed")
+	put("kits/demo/kit/a.txt", "committed")
+	put("kits/demo/other.txt", "not listed")
+	put("kit/a.txt", "outside the kit")
 	run("add", ".")
 	run("commit", "-qm", "one")
-	put("kit/a.txt", "work in progress")
+	run("tag", "demo-v1.2.3")
+	run("tag", "v9.0.0")
+	put("kits/demo/kit/a.txt", "work in progress")
 
 	archive, manifest, err := Pack("demo", source, "HEAD", []string{"kit"})
 	if err != nil {
@@ -53,6 +56,9 @@ func TestPackAndLoad(t *testing.T) {
 	pinned, contents, err := Load(files, "demo")
 	if err != nil || len(pinned.Files) != 1 {
 		t.Fatalf("%+v, %v", pinned, err)
+	}
+	if pinned.Version != "v1.2.3" {
+		t.Errorf("version %q", pinned.Version)
 	}
 	if data, err := fs.ReadFile(contents, "kit/a.txt"); err != nil || string(data) != "committed" {
 		t.Errorf("%q, %v", data, err)

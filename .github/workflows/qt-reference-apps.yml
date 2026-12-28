@@ -1,4 +1,4 @@
-name: Reference apps (desktop)
+name: 'Qt: Reference apps (desktop)'
 on:
   workflow_dispatch:
 
@@ -25,6 +25,7 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: kits/qt
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -40,7 +41,7 @@ jobs:
           host: ${{ runner.os == 'macOS' && 'mac' || 'windows' }}
           target: desktop
           arch: ${{ runner.os == 'macOS' && 'clang_64' || 'win64_msvc2022_64' }}
-          dir: ${{ github.workspace }}/out/qt
+          dir: ${{ github.workspace }}/kits/qt/out/qt
           aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@7e5a5c3d95cf962cfc2f36c86ffa0d2c07f1a0d4'
           modules: qttasktree
       - name: Point CMake at the Qt SDK
@@ -108,4 +109,4 @@ jobs:
         with:
           name: ${{ matrix.label }}
           if-no-files-found: warn
-          path: examples/*/out/*.png
+          path: kits/qt/examples/*/out/*.png

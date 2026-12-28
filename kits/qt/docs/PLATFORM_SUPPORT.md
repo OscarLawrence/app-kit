@@ -1,7 +1,7 @@
 # Platform support and distribution
 
 The [generator](../README.md#start-a-standalone-app) supplies the packaging
-files and the [native CI workflow](../.github/workflows/build.yml). In this
+files and the [native CI workflow](../../../.github/workflows/qt.yml). In this
 repository CI generates a probe from the pinned toolkit snapshot. In a
 generated repository the same workflow builds that app directly.
 
@@ -62,8 +62,8 @@ for the exact compiler, SDK and artifact results.
 
 ## Hosted verification
 
-Hosted runs need approval. `build.yml` starts on every push and pull request
-unless the head commit says `[skip ci]`; the other workflows are started by
+Hosted runs need approval. `qt.yml` at the repository root starts when a push or pull request changes this
+kit or its generator, unless the head commit says `[skip ci]`; the other workflows are started by
 hand. Record the run URL, commit, runner, tool versions, test results including
 skips, warnings and inspected captures. Capture mode uses software rendering, so
 these runs do not replace interactive or clean-machine checks.

@@ -9,6 +9,10 @@ The newest version here is the current one: CI releases it once it is on `main` 
 
 - The `blood` kit: installable web apps (PWA) and optional Linux desktop apps in Blood.
 
+### Changed
+
+- The kits moved from their own repositories into `kits/`.
+
 ## 0.1.1
 
 ### Changed

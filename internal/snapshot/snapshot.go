@@ -1,4 +1,4 @@
-// Package snapshot packs the files that the CLI needs from a kit's repository
+// Package snapshot packs the files that the CLI needs from a kit's directory
 // at one commit, and verifies them before use.
 package snapshot
 
@@ -34,6 +34,9 @@ type Manifest struct {
 func Paths(kit string) (archive, manifest string) {
 	return "snapshots/" + kit + ".zip", "snapshots/" + kit + ".json"
 }
+
+// Dir returns the directory of a kit in this repository.
+func Dir(kit string) string { return "kits/" + kit }
 
 func digest(data []byte) string {
 	sum := sha256.Sum256(data)
@@ -95,7 +98,8 @@ func git(source string, args ...string) ([]byte, error) {
 	return output, err
 }
 
-// Pack reads paths at ref from a kit's checkout. It takes committed content, so
+// Pack reads paths in the kit's directory at ref. The names in the result are
+// relative to that directory. It takes committed content, so
 // uncommitted changes in the checkout are neither included nor an obstacle. The
 // result does not depend on the host.
 func Pack(kit, source, ref string, paths []string) (archive, manifest []byte, err error) {
@@ -104,20 +108,21 @@ func Pack(kit, source, ref string, paths []string) (archive, manifest []byte, er
 		return nil, nil, err
 	}
 	pinned := Manifest{Format: 1, Kit: kit, Commit: strings.TrimSpace(string(output)), Files: map[string]string{}}
-	if output, err = git(source, "describe", "--tags", "--always", pinned.Commit); err != nil {
+	if output, err = git(source, "describe", "--tags", "--always", "--match", kit+"-v*", pinned.Commit); err != nil {
 		return nil, nil, err
 	}
-	pinned.Version = strings.TrimSpace(string(output))
+	// A kit has its own tags, such as qt-v0.2.0.
+	pinned.Version = strings.TrimPrefix(strings.TrimSpace(string(output)), kit+"-")
 
 	var blob bytes.Buffer
 	writer := zip.NewWriter(&blob)
 	for _, path := range paths {
-		listing, err := git(source, "ls-tree", "-r", "-z", pinned.Commit, "--", path)
+		listing, err := git(source, "ls-tree", "-r", "-z", pinned.Commit+":"+Dir(kit), "--", path)
 		if err != nil {
 			return nil, nil, err
 		}
 		if len(listing) == 0 {
-			return nil, nil, fmt.Errorf("%s does not contain %s", pinned.Commit, path)
+			return nil, nil, fmt.Errorf("%s does not contain %s/%s", pinned.Commit, Dir(kit), path)
 		}
 		entries := strings.Split(strings.TrimSuffix(string(listing), "\x00"), "\x00")
 		slices.Sort(entries)

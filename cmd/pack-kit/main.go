@@ -1,7 +1,7 @@
-// Command pack-kit pins a kit's repository at a commit. Run it from the
+// Command pack-kit pins a kit in kits/ at a commit. Run it from the
 // repository root:
 //
-//	go run ./cmd/pack-kit --kit pwa --source ../pwa-app-kit --ref main
+//	go run ./cmd/pack-kit --kit pwa
 package main
 
 import (
@@ -16,17 +16,16 @@ import (
 
 func run() error {
 	name := flag.String("kit", "", "kit to pin (required)")
-	source := flag.String("source", "", "Git checkout of the kit (required)")
-	ref := flag.String("ref", "", "commit, branch or tag to read (required)")
+	ref := flag.String("ref", "HEAD", "commit, branch or tag to read")
 	flag.Parse()
-	if *name == "" || *source == "" || *ref == "" || flag.NArg() != 0 {
-		return errors.New("--kit, --source and --ref are required")
+	if *name == "" || *ref == "" || flag.NArg() != 0 {
+		return errors.New("--kit is required")
 	}
 	k, err := kits.Find(*name)
 	if err != nil {
 		return err
 	}
-	archive, manifest, err := snapshot.Pack(k.Name, *source, *ref, k.Sources)
+	archive, manifest, err := snapshot.Pack(k.Name, ".", *ref, k.Sources)
 	if err != nil {
 		return err
 	}

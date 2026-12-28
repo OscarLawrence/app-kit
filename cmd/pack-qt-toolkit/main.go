@@ -1,8 +1,9 @@
 // Command pack-qt-toolkit refreshes the toolkit that App Kit for Qt gives to
-// generated apps. It reads a clean checkout of that kit at an explicit revision
-// and writes the archive back into it:
+// generated apps. It reads kits/qt, which must have no uncommitted changes, at an
+// explicit revision and writes the archive back into it. Run it from the
+// repository root:
 //
-//	go run ./cmd/pack-qt-toolkit --source ../qt-app-kit --ref <commit or tag> --version <version>
+//	go run ./cmd/pack-qt-toolkit --ref <commit or tag> --version <version>
 package main
 
 import (
@@ -20,7 +21,10 @@ import (
 	"strings"
 
 	"github.com/OscarLawrence/app-kit/internal/kits/qt"
+	"github.com/OscarLawrence/app-kit/internal/snapshot"
 )
+
+var kitDir = snapshot.Dir("qt")
 
 func git(source string, args ...string) ([]byte, error) {
 	command := exec.Command("git", append([]string{"--no-replace-objects", "-C", source}, args...)...)
@@ -55,19 +59,19 @@ func pack(source, destination, ref, version string) (string, error) {
 	if ref == "" {
 		return "", errors.New("--ref is required")
 	}
-	status, err := git(source, "status", "--porcelain", "--untracked-files=all")
+	status, err := git(source, "status", "--porcelain", "--untracked-files=all", "--", kitDir)
 	if err != nil {
 		return "", err
 	}
 	if len(status) != 0 {
-		return "", errors.New("snapshot requires a clean working tree and index")
+		return "", errors.New(kitDir + " has uncommitted changes")
 	}
 	output, err := git(source, "rev-parse", "--verify", "--end-of-options", ref+"^{commit}")
 	if err != nil {
 		return "", err
 	}
 	commit := strings.TrimSpace(string(output))
-	listing, err := git(source, "ls-tree", "-r", "-z", commit, "--", "LICENSE", "kit")
+	listing, err := git(source, "ls-tree", "-r", "-z", commit+":"+kitDir, "--", "LICENSE", "kit")
 	if err != nil {
 		return "", err
 	}
@@ -138,17 +142,12 @@ func pack(source, destination, ref, version string) (string, error) {
 func main() {
 	version := flag.String("version", "", "snapshot version (required)")
 	ref := flag.String("ref", "", "commit or release tag to read (required)")
-	source := flag.String("source", "", "clean Git checkout of the kit (required)")
-	destination := flag.String("output", "", "directory to write (default: the one in the checkout)")
+	destination := flag.String("output", "", "directory to write (default: the one in kits/qt)")
 	flag.Parse()
-	if *source == "" {
-		fmt.Fprintln(os.Stderr, "pack-qt-toolkit: --source is required")
-		os.Exit(2)
-	}
 	if *destination == "" {
-		*destination = filepath.Join(*source, filepath.Dir(filepath.FromSlash(qt.SnapshotArchive)))
+		*destination = filepath.Join(filepath.FromSlash(kitDir), filepath.Dir(filepath.FromSlash(qt.SnapshotArchive)))
 	}
-	message, err := pack(*source, *destination, *ref, *version)
+	message, err := pack(".", *destination, *ref, *version)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "pack-qt-toolkit: %v\n", err)
 		os.Exit(1)

@@ -5,7 +5,7 @@
 set -eu
 cd "$(dirname -- "$0")/.."
 output=${1:-out/dist}
-version=${2:-$(git describe --tags --always --dirty)}
+version=${2:-$(git describe --tags --always --dirty --match "v[0-9]*")}
 if [ -e "$output" ]; then
     echo "build-cli: $output already exists" >&2
     exit 1

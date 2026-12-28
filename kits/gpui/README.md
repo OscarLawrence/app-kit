@@ -6,7 +6,7 @@ palette and GPUI startup. Focus exercises the standalone scaffold in a
 working application.
 
 The workflow for generating standalone projects and sharing code across
-reference apps draws on [App Kit for Qt](https://github.com/OscarLawrence/app-kit-for-qt).
+reference apps draws on [App Kit for Qt](../qt).
 
 ## Start a standalone app
 

@@ -21,9 +21,9 @@ func TestPack(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("LICENSE", "license\n")
-	write("kit/CMakeLists.txt", "# kit\n")
-	write("outside.txt", "not packed\n")
+	write("kits/qt/LICENSE", "license\n")
+	write("kits/qt/kit/CMakeLists.txt", "# kit\n")
+	write("kits/qt/outside.txt", "not packed\n")
 	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"},
 		{"-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-qm", "kit"}} {
 		if _, err := git(source, args...); err != nil {
@@ -43,7 +43,7 @@ func TestPack(t *testing.T) {
 	if len(snapshot.Contents) != 2 || string(snapshot.Contents["LICENSE"]) != "license\n" {
 		t.Errorf("contents: %v", snapshot.Manifest.Files)
 	}
-	write("kit/uncommitted.cpp", "")
+	write("kits/qt/kit/uncommitted.cpp", "")
 	if _, err := pack(source, destination, "HEAD", "1.0.1"); err == nil {
 		t.Error("a dirty checkout was packed")
 	}

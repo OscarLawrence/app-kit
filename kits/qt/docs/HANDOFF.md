@@ -1,15 +1,16 @@
 # Handoff: Milestone 18 complete
 
-- **Repository:** `main` of `OscarLawrence/app-kit-for-qt`, public. Code is pushed
+- **Repository:** `kits/qt` in `OscarLawrence/app-kit`; before that
+  `OscarLawrence/app-kit-for-qt`, public. Code is pushed there
   and verified at `b15aa51`; check whether the closing records commit is pushed.
-  Last release: `v0.2.0`. Milestone 18 is under "Unreleased" in the changelog.
+  Last release: `v0.2.0` (here `qt-v0.2.0`). Milestone 18 is under "Unreleased" in the changelog.
 - **Done:** [Milestone 18](ROADMAP.md#18-licensing-guidance-and-setup--complete)
   ([verification](DEVELOPMENT.md#milestone-18-verification),
   [ADR 0023](decisions/0023-licensing-setup.md)).
 - **Since then:** the CLI, its tests and the agent skill moved to
   [App Kit](https://github.com/OscarLawrence/app-kit)
-  ([ADR 0024](decisions/0024-shared-cli.md)). `generated-ios.yml` has not run
-  since that change.
+  ([ADR 0024](decisions/0024-shared-cli.md)). The kit then joined them
+  ([ADR 0025](decisions/0025-one-repository.md)). No hosted workflow has run since that move.
 - **Next:** no milestone is planned. Ask the owner what to do.
 - **Open items:** `qt-notices` and `check --release` on Windows, macOS and iOS
   packages, iOS device checks, Android AAB and relink kit, mobile builds of the

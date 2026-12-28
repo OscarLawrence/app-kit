@@ -3,7 +3,7 @@
 An App Kit starter for local-first apps in Blood. A generated app is an installable web app (PWA). The same
 Blood view can also build as a native Linux desktop binary.
 
-The app in this repository is a working example. App Kit copies it and replaces the identity strings. The kit
+The app in this directory is a working example. App Kit copies it and replaces the identity strings. The kit
 ships Blood's browser host files in `web/js/` and `web/ui.wgsl`, because the installed Blood toolchain does not
 include them.
 

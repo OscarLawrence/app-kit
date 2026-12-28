@@ -2,10 +2,10 @@
 
 A small starter for installable web apps that keep their data on the device. No account, no server, no
 tracking, and no request to anyone else. It comes with one example, a list of notes, which exercises everything
-below. A new app starts as a copy of this repository.
+below. A new app starts as a copy of this directory.
 
-The sibling kits [for Qt](https://github.com/OscarLawrence/app-kit-for-qt) and
-[for GPUI](https://github.com/OscarLawrence/app-kit-for-gpui) are for native apps. This one shares the Qt kit's design roles
+The sibling kits [for Qt](../qt) and
+[for GPUI](../gpui) are for native apps. This one shares the Qt kit's design roles
 and working principles, but no code.
 
 ## What it does
@@ -51,12 +51,12 @@ another address means starting with empty data, so save a backup before and load
 
 ## Start an app from it
 
-From the folder that contains `pwa-app-kit`:
+From the root of the App Kit repository, or use its CLI:
 
 ```sh
-mkdir my-app
-git -C pwa-app-kit archive HEAD | tar -x -C my-app
-cd my-app
+mkdir ../my-app
+git archive HEAD:kits/pwa | tar -x -C ../my-app
+cd ../my-app
 npm pkg set name=my-app description="What it does"
 npm install
 git init

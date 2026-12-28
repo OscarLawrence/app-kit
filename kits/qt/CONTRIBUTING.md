@@ -20,8 +20,8 @@ More commands are in [Development](docs/DEVELOPMENT.md).
 ## Where changes go
 
 - `templates/`: what a new app starts with. The CLI that writes it, its tests and the agent skill are in
-  [App Kit](https://github.com/OscarLawrence/app-kit). To check a template change, commit it and run the
-  [generator check](docs/DEVELOPMENT.md#generator-and-snapshot-workflow) there.
+  [App Kit](../..), the root of this repository. To check a template change, commit it and run the
+  [generator check](docs/DEVELOPMENT.md#generator-and-snapshot-workflow).
 - `kit/`: the shared toolkit. A change reaches generated apps only after the
   [snapshot is refreshed](docs/DEVELOPMENT.md#generator-and-snapshot-workflow).
 - `examples/`: reference apps. Do not edit their `third_party/` directories.

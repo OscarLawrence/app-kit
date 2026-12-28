@@ -1,7 +1,9 @@
 # Development and verification
 
 Older records call this repository `OscarLawrence/app-kit`, its earlier name.
-That name now belongs to the [shared CLI](https://github.com/OscarLawrence/app-kit).
+Until December 2026 it was `OscarLawrence/app-kit-for-qt`. It is now the directory
+`kits/qt` of [App Kit](../../..). Run the commands below from this directory unless
+they say otherwise.
 
 ## App Kit desktop workflow
 
@@ -19,11 +21,11 @@ Register tests with CTest and keep `BUILD_TESTING=OFF` viable without Qt Test as
 
 ## Generator and snapshot workflow
 
-- The CLI, its tests and the agent skill are in [App Kit](https://github.com/OscarLawrence/app-kit), cloned next to this checkout for the commands below. Records up to Milestone 18 use the earlier CLI in this repository, `app-kit-for-qt`.
-- To check templates, commit them here, then run in `../app-kit`: `go run ./cmd/pack-kit --kit qt --source ../qt-app-kit --ref HEAD`, `go test ./...` (covers the generator and the generated CMake helpers, and needs CMake) and `go run ./cmd/app-kit new qt <slug> --parent PATH`, then build that app. `build.yml` does the same with the App Kit commit it pins; raise that `ref` when this kit needs a newer CLI. New apps get a change once its commit is packed and committed in App Kit.
+- The CLI, its tests and the agent skill are at the root of this repository, [App Kit](../../..). Records up to Milestone 18 use the earlier CLI in this repository, `app-kit-for-qt`.
+- To check templates, commit them, then run at the root: `go run ./cmd/pack-kit --kit qt`, `go test ./...` (covers the generator and the generated CMake helpers, and needs CMake) and `go run ./cmd/app-kit new qt <slug> --parent PATH`, then build that app. The root's `qt.yml` workflow does the same. `.github/workflows/build.yml` here is what a new app gets; GitHub does not run it for this repository. New apps get a change once the new snapshot is committed.
 - `app-kit new qt <slug> [--display-name NAME] [--parent PATH] [--app-id ID] [--qml-uri URI] [--platforms LIST] [--license proprietary|mit] [--copyright-holder NAME] [--qt-license lgpl|commercial]` writes under an existing parent (default: current directory). Use lowercase ASCII letters/digits and single hyphens for the slug, starting with a letter. App IDs use at least three dot-separated identifiers and QML URIs at least two; use ASCII letters, digits and underscores and start each segment with a letter. Both default to a namespace plus the slug with hyphens replaced by underscores (`dev.nativeappkit` and `App`, respectively). Set explicit IDs and URIs when the defaults are unsuitable. Windows device names and Qt/kit module namespaces are rejected. The display name is single-line Unicode with no control characters or surrounding whitespace; it defaults to one made from the slug.
 - Generation and skill installation stage in a private sibling directory, then publish with an exclusive directory rename (Linux `renameat2`/`RENAME_NOREPLACE`, macOS `renamex_np`/`RENAME_EXCL`, Windows rename). They fail safely if that operation is unavailable on the filesystem/platform. Use `install-skill --skills-dir PATH` against an existing skills directory. The resulting skill can run without this checkout.
-- Refresh the archive from a clean Git checkout by running `go run ./cmd/pack-qt-toolkit --source ../qt-app-kit --ref <full-commit-or-release-tag> --version <version>` in `../app-kit`. Pass `--output <directory>` to write the payload elsewhere. Pin the version and confirm the resolved commit, review changes to `kit/` and `LICENSE` at the source revision, then commit `tools/scaffold/snapshot/{kit.zip,manifest.json}` together and run the template check above, which verifies them. An interrupted refresh with mismatched files fails verification; rerun the packer. Test the payload from a new generated project before replacing an app's entire vendored directory in a reviewed change.
+- With no uncommitted changes in `kits/qt`, refresh the archive by running `go run ./cmd/pack-qt-toolkit --ref <full-commit-or-release-tag> --version <version>` at the root. Pass `--output <directory>` to write the payload elsewhere. Pin the version and confirm the resolved commit, review changes to `kit/` and `LICENSE` at the source revision, then commit `tools/scaffold/snapshot/{kit.zip,manifest.json}` together and run the template check above, which verifies them. An interrupted refresh with mismatched files fails verification; rerun the packer. Test the payload from a new generated project before replacing an app's entire vendored directory in a reviewed change.
 
 ## Milestone 18 verification
 

@@ -1,4 +1,4 @@
-name: iOS simulator and device build check
+name: 'Qt: iOS simulator and device build check'
 on:
   workflow_dispatch:
     inputs:
@@ -22,6 +22,7 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: kits/qt
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -33,7 +34,7 @@ jobs:
           host: mac
           target: desktop
           arch: clang_64
-          dir: ${{ github.workspace }}/out/qt
+          dir: ${{ github.workspace }}/kits/qt/out/qt
           aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
       - name: Provision Qt for iOS
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
@@ -42,7 +43,7 @@ jobs:
           host: mac
           target: ios
           arch: ios_simulator_arm64
-          dir: ${{ github.workspace }}/out/qt
+          dir: ${{ github.workspace }}/kits/qt/out/qt
           aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
       - name: Record the toolchain
         run: |
@@ -272,18 +273,18 @@ jobs:
           name: ios-simulator
           if-no-files-found: warn
           path: |
-            out/*.png
-            out/ios-*.txt
-            out/ios-*.log
-            out/uitest-*-attachments/**
+            kits/qt/out/*.png
+            kits/qt/out/ios-*.txt
+            kits/qt/out/ios-*.log
+            kits/qt/out/uitest-*-attachments/**
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: ios-uitest-results
           if-no-files-found: warn
           path: |
-            out/uitest-*.xcresult
-            out/ios-uitest-*.log
+            kits/qt/out/uitest-*.xcresult
+            kits/qt/out/ios-uitest-*.log
 
   ios-device-build:
     if: ${{ inputs.device }}
@@ -292,6 +293,7 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: kits/qt
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -303,7 +305,7 @@ jobs:
           host: mac
           target: desktop
           arch: clang_64
-          dir: ${{ github.workspace }}/out/qt
+          dir: ${{ github.workspace }}/kits/qt/out/qt
           aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
       - name: Provision Qt for iOS
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
@@ -312,7 +314,7 @@ jobs:
           host: mac
           target: ios
           arch: ios_device
-          dir: ${{ github.workspace }}/out/qt
+          dir: ${{ github.workspace }}/kits/qt/out/qt
           aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
       - name: Record the toolchain
         run: |
@@ -348,4 +350,4 @@ jobs:
         with:
           name: ios-device-build
           if-no-files-found: warn
-          path: out/ios-*.txt
+          path: kits/qt/out/ios-*.txt

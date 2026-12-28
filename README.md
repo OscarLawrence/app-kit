@@ -3,12 +3,12 @@
 One command line for several app kits. Each kit uses its own technology. They share the workflow and the principles
 in [docs/CONTRACT.md](docs/CONTRACT.md).
 
-| Kit    | Makes                                                  | Repository                                                        |
-| ------ | ------------------------------------------------------ | ----------------------------------------------------------------- |
-| `pwa`  | installable, offline web apps in TypeScript and Preact | [pwa-app-kit](https://github.com/OscarLawrence/pwa-app-kit)       |
-| `qt`   | native desktop and mobile apps in C++ and Qt Quick     | [app-kit-for-qt](https://github.com/OscarLawrence/app-kit-for-qt) |
-| `gpui` | native Linux desktop apps in Rust and GPUI             | [app-kit-for-gpui](https://github.com/OscarLawrence/app-kit-for-gpui) |
-| `blood` | installable web apps and Linux desktop apps in Blood | [blood-app-kit](https://github.com/OscarLawrence/blood-app-kit)      |
+| Kit     | Makes                                                  | Directory                |
+| ------- | ------------------------------------------------------ | ------------------------ |
+| `pwa`   | installable, offline web apps in TypeScript and Preact | [kits/pwa](kits/pwa)     |
+| `qt`    | native desktop and mobile apps in C++ and Qt Quick     | [kits/qt](kits/qt)       |
+| `gpui`  | native Linux desktop apps in Rust and GPUI             | [kits/gpui](kits/gpui)   |
+| `blood` | installable web apps and Linux desktop apps in Blood   | [kits/blood](kits/blood) |
 
 ## Use it
 
@@ -47,18 +47,22 @@ the executable.
 
 ## How it works
 
-The kits stay in their own repositories and own their templates. `snapshots/` holds the files that the CLI needs from
-each kit, pinned to a commit and verified by checksum before use. To take over a newer kit:
+The kits live in `kits/` and own their templates. `snapshots/` holds the files that the CLI needs from each kit, pinned
+to a commit and verified by checksum before use. After changing a kit, commit the change, then:
 
 ```sh
-go run ./cmd/pack-kit --kit pwa --source ../pwa-app-kit --ref main
+go run ./cmd/pack-kit --kit pwa
 go test ./...
 ```
 
-`pack-kit` reads committed files only. Commit the archive and its manifest together.
+`pack-kit` reads committed files only, by default at `HEAD`. Commit the archive and its manifest together. The pinned
+commit must stay in the history, so merge branches that contain a new snapshot without squashing or rebasing them.
 
-Apps from the Qt kit also carry a pinned copy of its toolkit. After a change to `kit/` there, refresh that copy with
-`cmd/pack-qt-toolkit` and commit it in the Qt repository before running `pack-kit`.
+Apps from the Qt kit also carry a pinned copy of its toolkit. After a change to `kits/qt/kit/`, refresh that copy with
+`cmd/pack-qt-toolkit` and commit it before running `pack-kit`.
+
+The kits had their own repositories until December 2026. Their history is part of this one, with the same commit
+hashes. Paths in those older commits are relative to the kit. Tags of a kit start with its name, such as `qt-v0.2.0`.
 
 ## Release
 

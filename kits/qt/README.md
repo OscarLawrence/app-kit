@@ -7,7 +7,7 @@ App Kit for Qt is an opinionated development kit for building high-quality Qt ap
 
 The intended targets are **Linux, macOS, Windows, Android and iOS**. Intended does not mean verified, and verified does not mean ready to distribute: see [platform support](docs/PLATFORM_SUPPORT.md) and [licensing](docs/LICENSING.md). The generator targets desktop by default and can add Android and iOS; a generated iOS starter has only been built and launched on the Simulator. Web applications and game development are out of scope.
 
-The current release is 0.2.0: the source and its CLI executables, with no app builds. The [release notes](docs/RELEASE_NOTES.md) list what is supported and the known limitations. Since then, the CLI has moved to [App Kit](https://github.com/OscarLawrence/app-kit), which serves this kit and its siblings for [web apps](https://github.com/OscarLawrence/pwa-app-kit) and [GPUI](https://github.com/OscarLawrence/app-kit-for-gpui).
+The current release is 0.2.0: the source and its CLI executables, with no app builds. The [release notes](docs/RELEASE_NOTES.md) list what is supported and the known limitations. Since then, this kit has moved into the [App Kit](../..) repository, whose CLI also serves its siblings.
 
 ## Getting started
 
@@ -63,7 +63,7 @@ Use `dev-make` in the commands and launch path if Ninja is unavailable. Qt Lingu
 
 ## Start a standalone app
 
-The [App Kit](https://github.com/OscarLawrence/app-kit) CLI is a single executable that carries a pinned version of
+The [App Kit](../..) CLI is a single executable that carries a pinned version of
 this kit's templates and toolkit, so a built copy needs no checkout, language runtime or network. Build it as shown
 above, then create an app in an existing directory:
 
@@ -74,7 +74,7 @@ app-kit new qt sample-tool --display-name "Sample Tool" \
 ```
 
 `doctor` reports missing tools and SDKs; add `--platforms desktop,android,ios` to include mobile targets. Changes in
-this repository reach new apps once App Kit pins them.
+this directory reach new apps once their commit is packed.
 
 Add `--platforms desktop,android,ios` for mobile targets that share the same
 backend and QML. Android was built and run on an emulator; iOS only built and launched on the

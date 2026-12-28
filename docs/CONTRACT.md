@@ -13,7 +13,7 @@ A kit is free in its technology and bound by this contract. Something belongs he
 - A slug has 1 to 64 lowercase letters, digits and single hyphens, and starts with a letter.
 - A kit that can show another name to people accepts `--display-name`. The default is made from the slug.
 - Exit status 2 means the command was called wrongly, 1 means it failed.
-- A generated app builds and runs without this CLI and without the kit's repository.
+- A generated app builds and runs without this CLI and without this repository.
 
 ## The generated app
 
