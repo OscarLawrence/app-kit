@@ -1,0 +1,51 @@
+/// A small in-memory checklist. The same view runs in the browser and on the
+/// desktop.
+namespace preview
+
+const ITEMS: [str; 3] = ["Write the notes", "Check the layout", "Share the result"]
+
+@derive(Copy, Eq)
+pub enum Msg { Toggle(u64), Clear }
+
+pub struct Model {
+    done: [bool; 3] = [false, false, false]
+}
+
+pub fn draw(s: Model, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let done: u64 = 0
+    for ok in s.done { if ok { done += 1 } }
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(24.0) })
+    let title = v.style(ui.Style { font: ui.Font.sized(20.0, ui.FACE_SEMIBOLD) })
+    let muted = v.style(ui.Style { color: .Some(t.muted) })
+    let card = v.style(ui.Style {
+        radius: 12.0, corners: .Squircle, bg: .Some(t.surface)
+        border_w: 1.0, border: .Some(t.border), clip_children: true
+    })
+    let btn = ui.kit.ButtonStyle {
+        kind: .Secondary, size: .Md, radius: 10.0, fill: true
+        disabled: done == 0
+    }
+    v.col("root", ui.Box { h: .Fill, gap: 16.0, style: root }) { mut v =>
+        v.row("head", ui.Box { align: .Center }) { mut v =>
+            v.text("title", "Checklist", title)
+            v.space()
+            v.text("count", "${done} of 3", muted)
+        }
+        v.col("card", ui.Box { style: card }) { mut v =>
+            for i in 0..3u64 {
+                if i > 0 { ui.kit.divider_h(mut v, "d${i}", .Dark) }
+                ui.kit.switch(mut v, ITEMS[i], ITEMS[i], s.done[i], .Toggle(i), .Dark)
+            }
+        }
+        ui.kit.button(mut v, "clear", "Clear all", btn, .Dark, .Clear)
+    }
+}
+
+pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Toggle(i) => s.done[i] = !s.done[i]
+        .Clear => { for i in 0..3u64 { s.done[i] = false } }
+    }
+    cmds
+}

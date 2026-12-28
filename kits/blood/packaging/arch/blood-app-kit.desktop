@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Blood App Kit
+Exec=/usr/bin/blood-app-kit
+Terminal=false
+Categories=Utility;

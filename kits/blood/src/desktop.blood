@@ -1,0 +1,6 @@
+/// Native desktop entry. It uses the same view as the web build.
+namespace preview
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } { ui.run("Blood App Kit", 400.0, 320.0, Model {}, draw, on) }
+}
