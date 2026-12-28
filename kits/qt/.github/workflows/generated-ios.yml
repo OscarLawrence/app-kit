@@ -1,0 +1,104 @@
+name: Generated app (iOS Simulator)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  QT_SDK_VERSION: '6.12.1'
+
+jobs:
+  generated-app:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Provision Qt for the macOS host
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_SDK_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          dir: ${{ github.workspace }}/out/qt
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
+      - name: Provision Qt for iOS
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_SDK_VERSION }}
+          host: mac
+          target: ios
+          arch: ios_simulator_arm64
+          dir: ${{ github.workspace }}/out/qt
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
+      - name: Record the toolchain
+        run: |
+          echo "NAK_IOS_QT=$PWD/out/qt/Qt/$QT_SDK_VERSION" >> "$GITHUB_ENV"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: OscarLawrence/app-kit
+          ref: dddcaf6ac20f47230ef1e38eebb1f08f8ec6d75a
+          path: out/app-kit
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: out/app-kit/go.mod
+          cache: false
+      - name: Generate from the installed skill and build
+        run: |
+          mkdir -p out/skills out/apps
+          kit=$PWD
+          (cd out/app-kit
+            go run ./cmd/pack-kit --kit qt --source "$kit" --ref HEAD
+            go run ./cmd/app-kit install-skill --skills-dir "$kit/out/skills")
+          out/skills/make-app/bin/app-kit new qt sample-tool \
+            --display-name "Sample Tool" --platforms desktop,ios --parent out/apps
+          cd out/apps/sample-tool
+          cmake --preset ios-simulator
+          cmake --build --preset ios-simulator
+      - name: Check the package and a seeded violation
+        run: |
+          cd out/apps/sample-tool
+          app=$(find out/build/ios-simulator -name 'sample-tool.app' -type d | head -n 1)
+          cmake -P packaging/licenses.cmake -- check "$app" --sbom ../../ios-sbom.spdx.json 2>&1 \
+            | tee ../../ios-check.txt
+          if cmake -P packaging/licenses.cmake -- check "$app" --release > ../../ios-release.txt 2>&1; then
+            echo "check --release passed without the developer's values"; exit 1
+          fi
+          grep -q relink_url ../../ios-release.txt
+          cp -R "$app" ../../seeded.app
+          touch ../../seeded.app/mystery.bin
+          if cmake -P packaging/licenses.cmake -- check ../../seeded.app > ../../ios-seeded.txt 2>&1; then
+            echo "the check accepted an unknown file"; exit 1
+          fi
+          grep -q 'unknown file' ../../ios-seeded.txt
+      - name: Launch on a Simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries | sort_by(.key) | reverse[] | .value[]
+             | select(.isAvailable and (.name | contains("iPhone")))][0].udid // empty')
+          test -n "$udid" || { echo "no available iPhone simulator"; exit 1; }
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          cd out/apps/sample-tool
+          app=$(find out/build/ios-simulator -name 'sample-tool.app' -type d | head -n 1)
+          test -n "$app"
+          plutil -p "$app/Info.plist" | tee ../../ios-info.plist.txt
+          find "$app/licenses" -type f | tee ../../ios-notices.txt
+          cmake -P platforms/smoke.cmake -- ios "$app" ../../ios-generated.png --udid "$udid" --wait 15
+          xcrun simctl shutdown "$udid"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: ios-generated-app
+          if-no-files-found: warn
+          path: |
+            out/ios-*.png
+            out/ios-*.txt
+            out/ios-*.json

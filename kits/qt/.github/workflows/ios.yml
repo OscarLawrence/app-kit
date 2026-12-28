@@ -1,0 +1,351 @@
+name: iOS simulator and device build check
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: Also run the unsigned device build
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  QT_SDK_VERSION: '6.12.1'
+  XCODEGEN_VERSION: '2.49.1'
+  XCODEGEN_SHA256: '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b'
+
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Provision Qt for the macOS host
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_SDK_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          dir: ${{ github.workspace }}/out/qt
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
+      - name: Provision Qt for iOS
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_SDK_VERSION }}
+          host: mac
+          target: ios
+          arch: ios_simulator_arm64
+          dir: ${{ github.workspace }}/out/qt
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
+      - name: Record the toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          test -f "out/qt/Qt/$QT_SDK_VERSION/ios_simulator_arm64/lib/cmake/Qt6/qt.toolchain.cmake"
+          echo "NAK_IOS_QT=$PWD/out/qt/Qt/$QT_SDK_VERSION" >> "$GITHUB_ENV"
+      - name: Configure and build Counter for iOS Simulator
+        run: |
+          cmake --version
+          cmake --preset ios-simulator
+          cmake --build --preset ios-simulator
+          app=$(find out/build/ios-simulator -maxdepth 6 -name 'Counter.app' -type d | head -n 1)
+          test -n "$app"
+          echo "APP_PATH=$PWD/$app" >> "$GITHUB_ENV"
+          probe=$(find out/build/ios-simulator -maxdepth 6 -name 'Probe.app' -type d | head -n 1)
+          test -n "$probe"
+          echo "PROBE_PATH=$PWD/$probe" >> "$GITHUB_ENV"
+          plutil -lint "$app/Info.plist"
+          plutil -p "$app/Info.plist" | tee out/ios-info.plist.txt
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = "dev.nativeappkit.Counter"
+          test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = "Counter"
+          plutil -extract CFBundleLocalizations json -o - "$app/Info.plist" |
+            jq -ce 'if index("de") and index("ar") then . else error("missing localizations: \(.)") end'
+          test "$(plutil -extract CFBundleDevelopmentRegion raw "$app/Info.plist")" = "en"
+          test "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$app/Info.plist")" = "AppIcon"
+          test -s "$app/Assets.car"
+          ls -la "$app" | tee out/ios-app-contents.txt
+          if xcrun --find assetutil >/dev/null 2>&1; then
+            xcrun assetutil --info "$app/Assets.car" | tee out/ios-icon-assets.txt
+          fi
+          binary="$app/$(plutil -extract CFBundleExecutable raw "$app/Info.plist")"
+          lipo -archs "$binary" | tee out/ios-simulator-arch.txt
+          test "$(cat out/ios-simulator-arch.txt)" = "arm64"
+      - name: Install, launch, background and relaunch on Simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries | sort_by(.key) | reverse[] | .value[]
+             | select(.isAvailable and (.name | contains("iPhone")))][0].udid // empty')
+          test -n "$udid" || { echo "no available iPhone simulator"; exit 1; }
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          wait_for_app() {
+            for _ in $(seq 1 30); do
+              if xcrun simctl spawn "$udid" launchctl list | grep -q 'dev.nativeappkit.Counter'; then
+                return 0
+              fi
+              sleep 1
+            done
+            return 1
+          }
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$APP_PATH"
+          container=$(xcrun simctl get_app_container "$udid" dev.nativeappkit.Counter data)
+          echo "CONTAINER_PATH=$container" >> "$GITHUB_ENV"
+          config="$container/Library/Preferences/Native App Kit/counter/counter.ini"
+          echo "CONFIG_PATH=$config" >> "$GITHUB_ENV"
+          mkdir -p "$(dirname "$config")"
+          printf '[General]\ncount=7\n' > "$config"
+          xcrun simctl launch "$udid" dev.nativeappkit.Counter
+          wait_for_app
+          sleep 2
+          xcrun simctl io "$udid" screenshot out/ios-simulator-launch.png
+          xcrun simctl launch "$udid" com.apple.Preferences
+          sleep 2
+          find "$container" -maxdepth 5 -type f | sort | tee out/ios-container-files.txt
+          cat "$config" | tee out/ios-counter-ini.txt
+          grep -qx 'count=7' out/ios-counter-ini.txt
+          xcrun simctl terminate "$udid" com.apple.Preferences || true
+          xcrun simctl launch "$udid" dev.nativeappkit.Counter || true
+          wait_for_app
+          sleep 2
+          xcrun simctl io "$udid" screenshot out/ios-simulator-resume.png
+          xcrun simctl terminate "$udid" dev.nativeappkit.Counter
+          xcrun simctl launch "$udid" dev.nativeappkit.Counter
+          wait_for_app
+          sleep 2
+          xcrun simctl io "$udid" screenshot out/ios-simulator-restart.png
+          xcrun simctl ui "$udid" appearance dark
+          sleep 2
+          xcrun simctl io "$udid" screenshot out/ios-simulator-dark.png
+          xcrun simctl ui "$udid" appearance light
+      - name: Generate the UI test project
+        run: |
+          mkdir -p out/tools out/build/ios-ui
+          curl -fsSL -o out/tools/xcodegen.zip \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  out/tools/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q -o out/tools/xcodegen.zip -d out/tools
+          out/tools/xcodegen/bin/xcodegen --version
+          out/tools/xcodegen/bin/xcodegen generate \
+            --spec "$PWD/examples/counter/tests/ios/project.yml" \
+            --project "$PWD/out/build/ios-ui"
+          ls -la "$PWD/out/build/ios-ui"
+      - name: Run simulator UI tests for tap, background save, RTL, rotation and safe areas
+        run: |
+          udid="$SIMULATOR_UDID"
+          config="$CONFIG_PATH"
+          preferences="$(dirname "$config")/preferences.ini"
+          project="$PWD/out/build/ios-ui/CounterUITests.xcodeproj"
+          derived="$PWD/out/build/ios-ui-derived"
+          wait_for_app() {
+            for _ in $(seq 1 30); do
+              if xcrun simctl spawn "$udid" launchctl list | grep -q 'dev.nativeappkit.Counter'; then
+                return 0
+              fi
+              sleep 1
+            done
+            return 1
+          }
+          run_ui_test() {
+            local name="$1" test="$2"
+            rm -rf "out/uitest-$name.xcresult" "out/uitest-$name-attachments"
+            xcodebuild test \
+              -project "$project" \
+              -scheme CounterUITests \
+              -destination "platform=iOS Simulator,id=$udid" \
+              -derivedDataPath "$derived" \
+              -resultBundlePath "$PWD/out/uitest-$name.xcresult" \
+              -only-testing:"CounterUITests/CounterUITests/$test" \
+              CODE_SIGNING_ALLOWED=NO \
+              | tee "out/ios-uitest-$name.log"
+          }
+
+          printf '[General]\ncount=7\n' > "$config"
+          rm -f "$preferences"
+          run_ui_test tap testTapIncrementAndBackgroundSave
+          cat "$config" | tee out/ios-counter-ini-after-tap.txt
+          grep -qx 'count=8' out/ios-counter-ini-after-tap.txt
+          xcrun simctl launch "$udid" dev.nativeappkit.Counter
+          wait_for_app
+          sleep 2
+          xcrun simctl io "$udid" screenshot out/ios-simulator-resumed-count-8.png
+          xcrun simctl terminate "$udid" dev.nativeappkit.Counter
+          xcrun simctl launch "$udid" dev.nativeappkit.Counter
+          wait_for_app
+          sleep 2
+          xcrun simctl io "$udid" screenshot out/ios-simulator-restart-count-8.png
+          cat "$config" | tee out/ios-counter-ini-restart.txt
+          grep -qx 'count=8' out/ios-counter-ini-restart.txt
+          xcrun simctl terminate "$udid" dev.nativeappkit.Counter
+
+          printf '[General]\ncount=7\n' > "$config"
+          rm -f "$preferences"
+          run_ui_test rtl testSystemLanguageRtl
+
+          printf '[General]\ncount=7\n' > "$config"
+          rm -f "$preferences"
+          run_ui_test rotation testRotationSafeAreaAndKeyboard
+          cat "$config" | tee out/ios-counter-ini-rotation.txt
+          grep -qx 'count=8' out/ios-counter-ini-rotation.txt
+          xcrun simctl terminate "$udid" dev.nativeappkit.Counter || true
+      - name: Run mobile probe UI tests
+        if: ${{ !cancelled() && env.PROBE_PATH != '' && env.SIMULATOR_UDID != '' }}
+        run: |
+          set -o pipefail
+          udid="$SIMULATOR_UDID"
+          # Launch evidence that does not depend on the test project.
+          xcrun simctl install "$udid" "$PROBE_PATH"
+          xcrun simctl launch "$udid" dev.nativeappkit.Probe
+          sleep 4
+          xcrun simctl io "$udid" screenshot out/ios-probe-launch.png
+          mkdir -p out/build/ios-probe-ui
+          out/tools/xcodegen/bin/xcodegen generate \
+            --spec "$PWD/examples/mobile-probe/tests/ios/project.yml" \
+            --project "$PWD/out/build/ios-probe-ui"
+          failed=0
+          run_probe_test() {
+            local test="$1"
+            xcrun simctl uninstall "$udid" dev.nativeappkit.Probe || true
+            xcrun simctl install "$udid" "$PROBE_PATH"
+            xcodebuild test \
+              -project "$PWD/out/build/ios-probe-ui/ProbeUITests.xcodeproj" \
+              -scheme ProbeUITests \
+              -destination "platform=iOS Simulator,id=$udid" \
+              -derivedDataPath "$PWD/out/build/ios-probe-ui-derived" \
+              -resultBundlePath "$PWD/out/uitest-probe-$test.xcresult" \
+              -only-testing:"ProbeUITests/ProbeUITests/$test" \
+              CODE_SIGNING_ALLOWED=NO \
+              | tee "out/ios-uitest-probe-$test.log" || failed=1
+          }
+          # Run every test even after a failure: hosted minutes are limited.
+          run_probe_test testKeyboardAndDraftSurviveTermination
+          run_probe_test testDeniedRemindersAndCancelledExport
+          run_probe_test testAllowedReminderArrivesInBackground
+          run_probe_test testExportAndImport
+          run_probe_test testRightToLeftAndRotation
+          xcrun simctl ui "$udid" content_size accessibility-large
+          xcrun simctl launch "$udid" dev.nativeappkit.Probe
+          sleep 4
+          xcrun simctl io "$udid" screenshot out/ios-probe-large-text.png
+          xcrun simctl ui "$udid" content_size large
+          exit "$failed"
+      - name: Export simulator UI test attachments
+        if: always()
+        run: |
+          for bundle in out/uitest-*.xcresult; do
+            test -d "$bundle" || continue
+            destination="${bundle%.xcresult}-attachments"
+            xcrun xcresulttool export attachments \
+              --path "$bundle" --output-path "$destination"
+          done
+          for manifest in out/uitest-*-attachments/manifest.json; do
+            test -f "$manifest" || continue
+            directory=$(dirname "$manifest")
+            jq -r '(if type == "array" then . else .tests // [] end)[] | (.attachments // [])[]
+                | [.exportedFileName, (.suggestedHumanReadableName // .name // "attachment" | split("_0_")[0])]
+                | @tsv' "$manifest" |
+              while IFS=$'\t' read -r file name; do
+                safe=$(printf '%s' "$name" | tr -c '[:alnum:]._-' '-')
+                case "$file" in
+                  *.[Pp][Nn][Gg] | *.[Jj][Pp][Gg] | *.[Jj][Pp][Ee][Gg])
+                    if [[ -f "$directory/$file" ]]; then
+                      cp "$directory/$file" "out/ios-$safe.png"
+                      echo "Copied $directory/$file -> out/ios-$safe.png"
+                    fi ;;
+                esac
+              done
+          done
+          if [ -n "${SIMULATOR_UDID:-}" ]; then
+            xcrun simctl shutdown "$SIMULATOR_UDID" || true
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: ios-simulator
+          if-no-files-found: warn
+          path: |
+            out/*.png
+            out/ios-*.txt
+            out/ios-*.log
+            out/uitest-*-attachments/**
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: ios-uitest-results
+          if-no-files-found: warn
+          path: |
+            out/uitest-*.xcresult
+            out/ios-uitest-*.log
+
+  ios-device-build:
+    if: ${{ inputs.device }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Provision Qt for the macOS host
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_SDK_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          dir: ${{ github.workspace }}/out/qt
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
+      - name: Provision Qt for iOS
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_SDK_VERSION }}
+          host: mac
+          target: ios
+          arch: ios_device
+          dir: ${{ github.workspace }}/out/qt
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
+      - name: Record the toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          test -f "out/qt/Qt/$QT_SDK_VERSION/ios_device/lib/cmake/Qt6/qt.toolchain.cmake"
+          echo "NAK_IOS_QT=$PWD/out/qt/Qt/$QT_SDK_VERSION" >> "$GITHUB_ENV"
+      - name: Configure and unsigned-build Counter for iOS device
+        run: |
+          cmake --preset ios-device -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+          cmake --build --preset ios-device
+          app=$(find out/build/ios-device -maxdepth 6 -name 'Counter.app' -type d | head -n 1)
+          test -n "$app"
+          binary="$app/$(plutil -extract CFBundleExecutable raw "$app/Info.plist")"
+          lipo -archs "$binary" | tee out/ios-device-arch.txt
+          test "$(cat out/ios-device-arch.txt)" = "arm64"
+          plutil -lint "$app/Info.plist"
+          plutil -p "$app/Info.plist" | tee out/ios-device-info.plist.txt
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = "dev.nativeappkit.Counter"
+          test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = "Counter"
+          plutil -extract CFBundleLocalizations json -o - "$app/Info.plist" |
+            jq -ce 'if index("de") and index("ar") then . else error("missing localizations: \(.)") end'
+          test "$(plutil -extract CFBundleDevelopmentRegion raw "$app/Info.plist")" = "en"
+          test "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$app/Info.plist")" = "AppIcon"
+          test -s "$app/Assets.car"
+          test -d "$(find out/build/ios-device -maxdepth 6 -name 'Probe.app' -type d | head -n 1)"
+          ls -la "$app" | tee out/ios-device-app-contents.txt
+          if xcrun --find assetutil >/dev/null 2>&1; then
+            xcrun assetutil --info "$app/Assets.car" | tee out/ios-device-icon-assets.txt
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: ios-device-build
+          if-no-files-found: warn
+          path: out/ios-*.txt

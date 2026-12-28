@@ -1,0 +1,155 @@
+# @NAK_SLUG@
+
+A compiled, local-first Qt Quick starter. **Toggle** changes the sample state;
+use **Tab** to focus it and **Space** to activate it. Replace the sample backend
+and view with the application's actual behavior.
+
+- Executable: `@NAK_SLUG@`
+- Application ID: `@NAK_APP_ID@`
+- QML module: `@NAK_QML_URI@`
+
+## Build and run
+
+Use CMake 3.25+, a C++20 compiler, Qt 6.12.1 (Quick, Quick Controls, SVG including
+its image plugin, and Qt Test for tests), and Ninja or GNU Make. Point
+`CMAKE_PREFIX_PATH` at your SDK in an ignored `CMakeUserPresets.json` if Qt is
+not on CMake's default search path. With the SDK installed, configure and build
+can run offline and do not require a separate App Kit for Qt checkout.
+
+If the App Kit CLI is available, `app-kit doctor qt` reports missing tools
+and how to get them; add `--platforms desktop,android,ios` for mobile targets.
+The project does not need the CLI to build.
+
+```sh
+cmake --preset dev
+cmake --build --preset dev
+ctest --preset dev --output-on-failure --no-tests=error
+cmake --build --preset dev --target all_qmllint
+```
+
+Use `dev-make` in all commands and output paths if GNU Make is available in
+place of Ninja. Launch `out/build/dev/@NAK_SLUG@` on Linux,
+`out/build/dev/@NAK_SLUG@.app/Contents/MacOS/@NAK_SLUG@` on macOS, or
+`out/build/dev/@NAK_SLUG@.exe` on Windows. Use the x64 MSVC developer environment and
+matching Qt SDK on Windows; put its `bin` on `PATH` when developing. Configure
+with `-DBUILD_TESTING=OFF` if you do not need Qt Test.
+
+## Capture and stage a release build
+
+```sh
+cmake --preset package
+cmake --build --preset package
+ctest --preset package --output-on-failure --no-tests=error
+cmake --install out/build/package --prefix out/stage
+cmake -P packaging/check.cmake -- stage out/stage out/stage.png
+```
+
+The smoke command starts the staged app
+with only system paths and checks UI rendering. It uses offscreen QPA on Linux
+and native Cocoa or Windows QPA on the other platforms. For development, run
+the app with `--capture out/starter.png --theme dark --size 320x280` in an
+existing output directory. With a deployed bundle use `-platform cocoa` on
+macOS or `-platform windows` on Windows when capturing.
+
+## Package
+
+The [CI workflow](.github/workflows/build.yml) uses Arch Linux x86-64 on
+`ubuntu-24.04`, macOS arm64 on `macos-15`, and Windows x64 on `windows-2022`.
+The macOS and Windows jobs use Qt 6.12.1. The pinned kit does not compile
+with Qt 6.8.3 on those jobs. CI outputs are development artifacts.
+
+### Linux x86-64
+
+Linux packages use system Qt. With the stage above and GTK's `gtk-launch`,
+test launcher discovery without a user install:
+
+```sh
+XDG_DATA_DIRS="$PWD/out/stage/share:/usr/local/share:/usr/share" \
+  PATH="$PWD/out/stage/bin:/usr/bin:/bin" gtk-launch @NAK_APP_ID@
+```
+
+On Arch, commit the source you intend to package (including the toolkit
+snapshot). The helper makes a tarball from `HEAD` and writes a copied PKGBUILD
+with its SHA-256 into a new directory. Run `makepkg` as a regular user with
+`base-devel`, CMake, Git, and the recipe's dependencies already installed:
+
+```sh
+cmake -P packaging/check.cmake -- prepare-arch out/arch
+(cd out/arch && makepkg --noconfirm)
+mkdir -p out/arch-unpacked
+bsdtar -xf out/arch/@NAK_SLUG@-0.1.0-1-x86_64.pkg.tar.zst -C out/arch-unpacked
+cmake -P packaging/check.cmake -- stage out/arch-unpacked/usr out/arch.png
+```
+
+The recipe runs CTest during `check()` and stages `/usr` using `DESTDIR`.
+When changing version, update CMake and `pkgver` together and use the new
+artifact name. Keep the emitted checksum with the exact source archive.
+
+### Linux with its own Qt
+
+To distribute outside a package manager, build against a Qt SDK (not the
+system's Qt) with `-DNAK_BUNDLE_QT=ON` and stage as above. This package conveys
+Qt, so the source and notice steps in [licensing](THIRD_PARTY.md) apply. Test it
+on a system without Qt; system libraries such as X11 are still required.
+
+### macOS arm64
+
+Use native Apple Clang and an arm64-capable Qt SDK. Qt deploys frameworks,
+plugins and QML into the installed `.app`; its bundle ID is `@NAK_BUNDLE_ID@`.
+CPack uses `hdiutil` through DragNDrop to create a DMG:
+
+```sh
+cpack --config out/build/package/CPackConfig.cmake -B out/packages
+cmake -P packaging/check.cmake -- dmg out/packages/*.dmg out/dmg.png
+```
+
+This mounts the DMG read-only under `out/`, runs the contained app, and
+detaches it. Use a graphical session for the Cocoa launch. Development images
+have no Developer ID signature or notarization.
+
+### Windows x86-64
+
+Qt deploys DLLs, plugins and QML; CMake adds the app-local MSVC runtime.
+Use NSIS 3 with `makensis` on `PATH`. In PowerShell, with a fresh package
+output directory:
+
+```powershell
+cpack --config out/build/package/CPackConfig.cmake -B out/packages
+$zip = (Get-ChildItem out/packages/*.zip).FullName
+cmake -P packaging/check.cmake -- zip $zip out/zip.png
+cmake -P packaging/check.cmake -- make-installer out/stage out/packages/@NAK_SLUG@-setup.exe 0.1.0
+```
+
+The unsigned NSIS installer is per-user. It adds a Start Menu shortcut and an
+uninstall entry, and leaves app settings in place on uninstall. On a
+disposable Windows user only, verify installation, startup and removal with
+`cmake -P packaging/check.cmake -- test-installer out/packages/@NAK_SLUG@-setup.exe out/installer.png`.
+This temporarily writes to the user profile and registry.
+
+## Before redistribution
+
+The app's own license is `@NAK_LICENSE_ID@` (see `LICENSE`). Run
+`cmake -P packaging/licenses.cmake -- explain` to see your licensing state and
+what a release still needs, and follow [licensing](THIRD_PARTY.md). Then run
+`cmake -P packaging/licenses.cmake -- check out/stage --release` on each package
+you intend to ship.
+
+Replace the placeholder SVG, ICO and ICNS consistently. Verify the licenses
+and source/notice obligations for the exact Qt and third-party binaries in
+your build (including the redistributable MSVC DLLs). See
+[notices](THIRD_PARTY.md). For public macOS distribution, plan Developer ID
+signing, notarization and stapling. Plan Authenticode signing and timestamping
+for Windows. Check install, launch, desktop identity and removal on a clean
+target system; CI smoke is a startup check.
+
+## Toolkit
+
+`third_party/native-app-kit/manifest.json` pins the vendored version, Git commit,
+archive digest and individual source digests. Update it deliberately with the
+matching source tree from a newly generated sibling project and review the
+vendor diff; keep changes to this app outside the vendor directory.
+
+On Linux, Auto appearance can read Omarchy theme/language when present. Build
+with `-DNAK_WITH_OMARCHY=OFF` to omit the adapter, or set `omarchy=false` in the
+`[integration]` section of the app's `preferences.ini` in its Qt app-config
+directory. The adapter only reads and watches desktop state.

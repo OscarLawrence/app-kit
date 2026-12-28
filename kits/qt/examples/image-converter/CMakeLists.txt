@@ -1,0 +1,181 @@
+cmake_minimum_required(VERSION 3.25)
+project(NativeStarter VERSION 0.1.0 LANGUAGES CXX)
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Gui Quick QuickControls2 QuickDialogs2 Svg)
+qt_standard_project_setup(REQUIRES 6.8)
+include(CTest)
+include(GNUInstallDirs)
+
+set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml")
+add_subdirectory(third_party/native-app-kit/kit)
+
+set_source_files_properties(app/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
+set_source_files_properties(app/icon.svg PROPERTIES QT_RESOURCE_ALIAS icon.svg)
+
+add_library(image_converter_core STATIC
+    app/Converter.h app/Converter.cpp
+)
+target_include_directories(image_converter_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/app")
+target_link_libraries(image_converter_core PUBLIC Qt6::Gui)
+nak_cxx(image_converter_core)
+
+qt_add_qml_module(starter_module
+    STATIC
+    URI ImageConverter.App
+    CLASS_NAME StarterPlugin
+    OUTPUT_DIRECTORY "${QT_QML_OUTPUT_DIRECTORY}/ImageConverter/App"
+    IMPORTS NativeAppKit.Controls
+    SOURCES app/Backend.h app/Backend.cpp
+    QML_FILES app/Main.qml
+    RESOURCES app/icon.svg
+)
+target_include_directories(starter_module PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/app")
+target_link_libraries(starter_module PRIVATE
+    image_converter_core Qt6::Concurrent Qt6::Quick Qt6::QuickControls2 Qt6::QuickDialogs2 nak_core nak_controls)
+nak_cxx(starter_module)
+
+if(ANDROID OR IOS)
+    set(starter_main app/mobile_main.cpp)
+else()
+    set(starter_main app/main.cpp app/Cli.h app/Cli.cpp)
+endif()
+qt_add_executable(starter_app ${starter_main})
+set_target_properties(starter_app PROPERTIES OUTPUT_NAME "image-converter")
+target_compile_definitions(starter_app PRIVATE STARTER_VERSION="${PROJECT_VERSION}")
+target_link_libraries(starter_app PRIVATE
+    image_converter_core starter_moduleplugin nak_controlsplugin nak_controls Qt6::Quick Qt6::Svg)
+if(NOT ANDROID AND NOT IOS)
+    target_link_libraries(starter_app PRIVATE nak_capture)
+endif()
+nak_cxx(starter_app)
+
+# What the package check reads about this build.
+get_target_property(qt_type Qt6::Core TYPE)
+set(STARTER_QT_STATIC false)
+if(qt_type STREQUAL "STATIC_LIBRARY")
+    set(STARTER_QT_STATIC true)
+endif()
+configure_file(licensing/build-info.json.in "${CMAKE_CURRENT_BINARY_DIR}/build-info.json" @ONLY)
+
+if(ANDROID)
+    set_target_properties(starter_app PROPERTIES
+        QT_ANDROID_PACKAGE_NAME "dev.nativeappkit.ImageConverter"
+        QT_ANDROID_APP_NAME "Image Converter"
+        QT_ANDROID_MIN_SDK_VERSION 28
+        QT_ANDROID_TARGET_SDK_VERSION 36
+        QT_ANDROID_COMPILE_SDK_VERSION 36
+        QT_ANDROID_SDK_BUILD_TOOLS_REVISION "37.0.0"
+        QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
+        QT_ANDROID_VERSION_CODE 1
+    )
+    include(packaging/mobile-notices.cmake)
+elseif(IOS)
+    set_target_properties(starter_app PROPERTIES
+        OUTPUT_NAME "ImageConverter"
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_BUNDLE_NAME "Image Converter"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "dev.nativeappkit.ImageConverter"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
+    )
+    include(packaging/mobile-notices.cmake)
+endif()
+
+# Desktop install and packaging. Android packages through the apk and aab
+# targets; iOS builds its bundle with Xcode.
+if(NOT ANDROID AND NOT IOS)
+    set(notices_dir "${CMAKE_INSTALL_DATADIR}/licenses/dev.nativeappkit.ImageConverter")
+    if(APPLE)
+        set_target_properties(starter_app PROPERTIES
+            MACOSX_BUNDLE TRUE
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist"
+            MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+            MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
+        set_source_files_properties(packaging/macos/icon.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+        target_sources(starter_app PRIVATE packaging/macos/icon.icns)
+        set(notices_dir "$<TARGET_BUNDLE_DIR_NAME:starter_app>/Contents/Resources/licenses")
+    elseif(WIN32)
+        enable_language(RC)
+        configure_file(packaging/windows/app.rc "${CMAKE_CURRENT_BINARY_DIR}/app.rc" @ONLY)
+        target_sources(starter_app PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
+        target_include_directories(starter_app PRIVATE packaging/windows)
+        # Keep the native GUI subsystem; package checks use process status and files.
+        set_target_properties(starter_app PROPERTIES WIN32_EXECUTABLE TRUE)
+    endif()
+
+    install(TARGETS starter_app BUNDLE DESTINATION . RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        install(FILES app.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications" RENAME dev.nativeappkit.ImageConverter.desktop)
+        install(FILES app/icon.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
+            RENAME dev.nativeappkit.ImageConverter.svg)
+    endif()
+    install(FILES LICENSE THIRD_PARTY.md DESTINATION "${notices_dir}")
+    install(FILES licensing/licensing.json licensing/QT-NOTICE.md licensing/LGPL-3.0-only.txt
+        licensing/GPL-3.0-only.txt licensing/REPLACING-QT.md "${CMAKE_CURRENT_BINARY_DIR}/build-info.json"
+        DESTINATION "${notices_dir}")
+    if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/licensing/qt-third-party")
+        install(DIRECTORY licensing/qt-third-party DESTINATION "${notices_dir}")
+    endif()
+    install(FILES third_party/native-app-kit/LICENSE DESTINATION "${notices_dir}" RENAME NativeAppKit-LICENSE)
+    install(FILES third_party/native-app-kit/manifest.json DESTINATION "${notices_dir}" RENAME NativeAppKit-manifest.json)
+
+    if(APPLE OR WIN32)
+        if(MSVC)
+            # Ship the toolset's app-local redistributable DLLs, not a second installer.
+            set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION "${CMAKE_INSTALL_BINDIR}")
+            include(InstallRequiredSystemLibraries)
+        endif()
+        qt_generate_deploy_qml_app_script(TARGET starter_app OUTPUT_SCRIPT deploy_script NO_COMPILER_RUNTIME)
+        install(SCRIPT "${deploy_script}")
+        set(trim_app "")
+        if(APPLE)
+            set(trim_app "$<TARGET_BUNDLE_DIR_NAME:starter_app>")
+        endif()
+        # Debugging and unused plugins do not belong in a release.
+        set(NAK_TRIM_PLUGINS qmltooling generic networkinformation tls
+            platforminputcontexts/*qtvirtualkeyboard*)
+        install(CODE "
+            include(\"${CMAKE_CURRENT_SOURCE_DIR}/packaging/trim.cmake\")
+            nak_trim(\"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}\" \"${NAK_TRIM_PLUGINS}\" \"${trim_app}\")")
+        set(CPACK_PACKAGE_NAME "image-converter")
+        set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+        if(APPLE)
+            set(CPACK_GENERATOR DragNDrop)
+            set(CPACK_SYSTEM_NAME "macOS-${CMAKE_SYSTEM_PROCESSOR}")
+        else()
+            set(CPACK_GENERATOR ZIP)
+            set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY OFF)
+        endif()
+        include(CPack)
+    endif()
+endif()
+
+if(BUILD_TESTING)
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
+    add_executable(starter_state_tests tests/state_tests.cpp)
+    target_link_libraries(starter_state_tests PRIVATE image_converter_core Qt6::Test)
+    add_dependencies(starter_state_tests starter_app)
+    nak_cxx(starter_state_tests)
+    add_test(NAME image-converter.state COMMAND starter_state_tests)
+    set_tests_properties(image-converter.state PROPERTIES
+        ENVIRONMENT "IMAGE_CONVERTER_TEST_BINARY=$<TARGET_FILE:starter_app>")
+
+    qt_add_executable(starter_window_tests tests/window_tests.cpp)
+    target_link_libraries(starter_window_tests PRIVATE
+        starter_module starter_moduleplugin image_converter_core nak_controlsplugin nak_controls Qt6::Quick Qt6::Test)
+    nak_cxx(starter_window_tests)
+    add_test(NAME image-converter.window COMMAND starter_window_tests)
+    set(window_test_env "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_QPA_PLATFORMTHEME=")
+    if(WIN32)
+        # The Windows offscreen plugin uses FreeType and needs a system font directory.
+        set(windows_fonts "$ENV{WINDIR}/Fonts")
+        if(NOT EXISTS "${windows_fonts}")
+            set(windows_fonts "C:/Windows/Fonts")
+        endif()
+        file(TO_CMAKE_PATH "${windows_fonts}" windows_fonts)
+        list(APPEND window_test_env "QT_QPA_FONTDIR=${windows_fonts}")
+    endif()
+    set_tests_properties(image-converter.window PROPERTIES ENVIRONMENT "${window_test_env}")
+    set_tests_properties(image-converter.state image-converter.window PROPERTIES TIMEOUT 30)
+endif()

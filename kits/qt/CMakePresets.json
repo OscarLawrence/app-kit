@@ -1,0 +1,73 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "dev",
+      "displayName": "Development (Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
+      "name": "dev-make",
+      "displayName": "Development (Unix Makefiles)",
+      "inherits": "dev",
+      "generator": "Unix Makefiles"
+    },
+    {
+      "name": "android",
+      "displayName": "Android Counter (ARM64 and x86-64)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "toolchainFile": "$env{NAK_ANDROID_QT}/android_arm64_v8a/lib/cmake/Qt6/qt.toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "OFF",
+        "QT_HOST_PATH": "$env{NAK_ANDROID_QT}/gcc_64",
+        "ANDROID_SDK_ROOT": "$env{ANDROID_SDK_ROOT}",
+        "ANDROID_NDK_ROOT": "$env{ANDROID_SDK_ROOT}/ndk/30.0.16248370",
+        "ANDROID_PLATFORM": "android-28",
+        "QT_ANDROID_ABIS": "arm64-v8a;x86_64",
+        "QT_ANDROID_MULTI_ABI_FORWARD_VARS": "ANDROID_PLATFORM"
+      }
+    },
+    {
+      "name": "ios",
+      "displayName": "iOS Counter (Xcode)",
+      "generator": "Xcode",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "BUILD_TESTING": "OFF",
+        "QT_HOST_PATH": "$env{NAK_IOS_QT}/macos",
+        "CMAKE_XCODE_GENERATE_SCHEME": "ON"
+      }
+    },
+    {
+      "name": "ios-simulator",
+      "displayName": "iOS Simulator Counter (arm64)",
+      "inherits": "ios",
+      "toolchainFile": "$env{NAK_IOS_QT}/ios_simulator_arm64/lib/cmake/Qt6/qt.toolchain.cmake"
+    },
+    {
+      "name": "ios-device",
+      "displayName": "iOS Device Counter (arm64)",
+      "inherits": "ios",
+      "toolchainFile": "$env{NAK_IOS_QT}/ios_device/lib/cmake/Qt6/qt.toolchain.cmake"
+    }
+  ],
+  "buildPresets": [
+    { "name": "dev", "configurePreset": "dev" },
+    { "name": "dev-make", "configurePreset": "dev-make" },
+    { "name": "android", "configurePreset": "android" },
+    { "name": "ios-simulator", "configurePreset": "ios-simulator", "configuration": "Debug" },
+    { "name": "ios-device", "configurePreset": "ios-device", "configuration": "Release" }
+  ],
+  "testPresets": [
+    { "name": "dev", "configurePreset": "dev" },
+    { "name": "dev-make", "configurePreset": "dev-make" }
+  ]
+}

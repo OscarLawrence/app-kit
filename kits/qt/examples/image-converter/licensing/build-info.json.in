@@ -1,0 +1,9 @@
+{
+  "name": "image-converter",
+  "qml_path": "ImageConverter/App",
+  "version": "@PROJECT_VERSION@",
+  "qt_version": "@Qt6_VERSION@",
+  "system": "@CMAKE_SYSTEM_NAME@",
+  "processor": "@CMAKE_SYSTEM_PROCESSOR@",
+  "qt_static": @STARTER_QT_STATIC@
+}

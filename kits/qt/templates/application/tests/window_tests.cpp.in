@@ -1,0 +1,77 @@
+#include "Backend.h"
+#include "theme.h"
+#include "ui_language.h"
+
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QRegularExpression>
+#include <QTest>
+
+class WindowTests : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void togglesFromKeyboard();
+};
+
+void WindowTests::togglesFromKeyboard()
+{
+#ifdef Q_OS_MACOS
+    // The offscreen Qt backend can emit this one-time system font diagnostic.
+    // Qt's animation timer also warns intermittently under offscreen load.
+    QTest::failOnWarning(QRegularExpression(QStringLiteral(
+        R"(\A(?!(?:Populating font family aliases took [0-9]+ ms\. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost\.|QUnifiedTimer::stopAnimationDriver: driver is not running)\s*\z))")));
+#else
+    // Qt's animation timer warns intermittently under offscreen load.
+    QTest::failOnWarning(QRegularExpression(QStringLiteral(
+        R"(\A(?!QUnifiedTimer::stopAnimationDriver: driver is not running\s*\z))")));
+#endif
+    Backend backend;
+    nak::Theme theme;
+    theme.update({}, Qt::ColorScheme::Dark);
+    nak::UiLanguage language({}, {});
+    QQmlApplicationEngine engine;
+    engine.setInitialProperties({
+        {QStringLiteral("backend"), QVariant::fromValue(&backend)},
+        {QStringLiteral("theme"), QVariant::fromValue(&theme)},
+        {QStringLiteral("uiLanguage"), QVariant::fromValue(&language)}
+    });
+    engine.loadFromModule("@NAK_QML_URI@", "Main");
+    QCOMPARE(engine.rootObjects().size(), 1);
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    QVERIFY(window);
+    QCOMPARE(window->title(), QStringLiteral(@NAK_STRING_NAME@));
+    auto *button = window->findChild<QQuickItem *>(QStringLiteral("toggleButton"));
+    auto *status = window->findChild<QQuickItem *>(QStringLiteral("status"));
+    QVERIFY(button);
+    QVERIFY(status);
+    QCOMPARE(status->property("text").toString(), QStringLiteral("Inactive"));
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QVERIFY(QTest::qWaitForWindowActive(window));
+    QTRY_VERIFY(window->property("captureReady").toBool());
+    QTest::keyClick(window, Qt::Key_Tab);
+    QTRY_VERIFY(button->hasActiveFocus());
+    QVERIFY(button->property("visualFocus").toBool());
+    QTest::keyClick(window, Qt::Key_Space);
+    QTRY_VERIFY(backend.active());
+    QTRY_COMPARE(status->property("text").toString(), QStringLiteral("Active"));
+
+    // The About view opens from the keyboard and shows the Qt notice.
+    auto *dialog = window->findChild<QObject *>(QStringLiteral("aboutDialog"));
+    QVERIFY(dialog);
+    QTest::keyClick(window, Qt::Key_Tab);
+    QTest::keyClick(window, Qt::Key_Space);
+    QTRY_VERIFY(dialog->property("opened").toBool());
+    auto *text = window->findChild<QObject *>(QStringLiteral("aboutText"));
+    QVERIFY(text);
+    QVERIFY(text->property("text").toString().contains(QStringLiteral("Qt framework")));
+    QTest::keyClick(window, Qt::Key_Escape);
+    QTRY_VERIFY(!dialog->property("opened").toBool());
+}
+
+QTEST_MAIN(WindowTests)
+#include "window_tests.moc"

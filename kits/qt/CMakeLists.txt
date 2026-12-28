@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.25)
+project(NativeAppKit VERSION 0.1.0 LANGUAGES CXX)
+
+set(NAK_MOBILE_TARGET OFF)
+if(ANDROID OR IOS)
+    set(NAK_MOBILE_TARGET ON)
+endif()
+if(NAK_MOBILE_TARGET)
+    find_package(Qt6 6.12.1 EXACT REQUIRED COMPONENTS Quick QuickControls2 Svg)
+    set(testing_default OFF)
+else()
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickControls2)
+    set(testing_default ON)
+endif()
+qt_standard_project_setup(REQUIRES 6.8 I18N_TRANSLATED_LANGUAGES de ar)
+
+# No .ui files are used; AUTOUIC would treat ui_language.h as a uic header on Xcode.
+set(CMAKE_AUTOUIC OFF)
+
+option(BUILD_TESTING "Build the host tests" ${testing_default})
+if(NAK_MOBILE_TARGET AND BUILD_TESTING)
+    message(FATAL_ERROR "Counter's CTest suite runs on the desktop host. Configure Android and iOS with BUILD_TESTING=OFF.")
+endif()
+include(CTest)
+include(GNUInstallDirs)
+
+set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml")
+add_subdirectory(kit)
+add_subdirectory(examples/counter)
+add_subdirectory(examples/mobile-probe)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()

@@ -1,0 +1,14 @@
+/build/
+/out/
+/stage/
+/dist/
+__pycache__/
+CMakeUserPresets.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.DS_Store
