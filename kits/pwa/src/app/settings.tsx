@@ -5,6 +5,7 @@ import { formatDate, t } from "../kit/language.ts";
 import { wakeLockSupported } from "../kit/wake-lock.ts";
 import { APP_ID, type AppContents, type AppSchema, BACKUP, type Settings } from "./data.ts";
 import { Heading } from "./heading.tsx";
+import { InstallCard } from "./install-card.tsx";
 
 type Props = {
   data: AppContents;
@@ -49,6 +50,7 @@ export function SettingsPage({ data, settings, onChange, onImport, onError, onBa
         </button>
       </header>
       <main>
+        <InstallCard />
         <section class="card">
           <h2>{t("Screen")}</h2>
           {wakeLockSupported() ? (

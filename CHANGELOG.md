@@ -7,6 +7,8 @@ The newest version here is the current one: CI releases it once it is on `main` 
 
 ### Added
 
+- New PWA apps offer an install flow in Settings, with browser-specific instructions when needed.
+
 - The `blood` kit: installable web apps (PWA) and optional Linux desktop apps in Blood.
 
 ### Changed

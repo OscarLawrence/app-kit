@@ -117,6 +117,7 @@ test("works with the keyboard alone, with visible focus", async ({ page, site })
   await page.keyboard.press("Space");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeFocused();
   await focus("Back");
+  await focus("Install app");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("checkbox", { name: "Keep the screen on" })).toBeFocused();
   await page.keyboard.press("Space");
@@ -144,6 +145,8 @@ test("screen readers get names, roles and structure", async ({ page, site }) => 
       - heading "Settings" [level=1]
       - button "Back"
     - main:
+      - heading "Install app" [level=2]
+      - button "Install app"
       - heading "Screen" [level=2]
       - checkbox "Keep the screen on"
       - heading "Backup" [level=2]

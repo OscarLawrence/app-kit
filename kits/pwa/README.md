@@ -33,6 +33,12 @@ npx playwright install --no-shell chromium    # Once, for the browser tests
 npm run test:browser                          # Production build in Chromium, and new images in screenshots/
 ```
 
+## Install the app
+
+Open **Settings → Install app**. When the browser offers an install prompt, confirm there.
+Otherwise the app shows how to use the browser’s menu, Share menu or Dock command.
+If installation is unavailable, you can keep using the app in the browser.
+
 ## Try it on an Android phone
 
 Browsers allow installing and service workers only over HTTPS or on `localhost`. An address like
@@ -43,8 +49,7 @@ Browsers allow installing and service workers only over HTTPS or on `localhost`.
 3. In Chrome or Chromium on the computer, open `chrome://inspect/#devices` and allow the connection on the phone.
    Under **Port forwarding**, add port `4173` with the address `localhost:4173` and enable it.
    With `adb` installed, `adb reverse tcp:4173 tcp:4173` does the same.
-4. On the phone, open `http://localhost:4173` in Chrome. In its menu, choose the entry for installing, in German
-   **Installieren und Verknüpfung erstellen**, and then **Installieren**.
+4. On the phone, open `http://localhost:4173` in Chrome and choose **Settings → Install app**.
 
 For everyday use, put the content of `dist/` on any static host with HTTPS. A subfolder works, too. Moving to
 another address means starting with empty data, so save a backup before and load it there.
