@@ -32,7 +32,7 @@ Register tests with CTest and keep `BUILD_TESTING=OFF` viable without Qt Test as
 2026-12-26 and 27, Omarchy x86-64, Go 1.27.5, CMake 4.5.1, Qt 6.12.1 (system,
 and the official SDKs under `out/m10/qt-sdk`), Ninja from `out/m5/ninja/usr/bin`.
 Local only; nothing was pushed, run on hosted runners, signed or published.
-Evidence is in ignored `out/m18/`.
+The evidence was in ignored `out/m18/`, deleted on 2026-12-30.
 
 ### Baseline and final source
 

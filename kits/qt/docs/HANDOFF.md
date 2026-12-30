@@ -19,7 +19,7 @@
   as cancelled and only needs a rerun.
 - **Local tools:** Ninja is in `out/m5/ninja/usr/bin`. Android:
   `source out/m10/android-env.sh`, then `NAK_ANDROID_QT="$work/qt-sdk/6.12.1"`.
-  Qt sources and the rebuilt Qt are in ignored `out/m18/` (large; safe to delete).
+  The Qt sources and rebuilt Qt of Milestone 18 (`out/m18/`) were deleted on 2026-12-30.
 
 ## Fresh session
 
