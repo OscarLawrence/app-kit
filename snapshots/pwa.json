@@ -1,9 +1,9 @@
 {
   "format": 1,
   "kit": "pwa",
-  "version": "dd12613",
-  "commit": "dd1261360e0501d52c732f3b3f9de2ae418f38d1",
-  "archive_sha256": "a826837669b6ba91a83c48526c69d4a3a538dcad1e030a9691d3a85281a86549",
+  "version": "21cbc7f",
+  "commit": "21cbc7fe140d28d66f00744b27b1be6a9d53fedd",
+  "archive_sha256": "e036b8571707762db2e28218233165c27d647a764c3bbe745f3d4e41c8568d54",
   "files": {
     ".gitignore": "91451c0d8816f6966b5b04ea6fd3b929be2db71a475dc4eba8a8aadcdca86c79",
     "AGENTS.md": "5969b608e6567bfe7dc99d31a04190ecd88ec2363b7d558d5af62b82a0f8b62b",
@@ -11,12 +11,12 @@
     "biome.json": "f11d701fde1e292a4cec5588f533f22d2b1b3f935411f577a6a0c257622f69b7",
     "e2e/build.ts": "4202444124211037c1b8b9c3deeb71859c94df0eff2287f989e53ff8ccc0f9a0",
     "e2e/data.spec.ts": "bf7146c7369f3495370029a7b1b7013e69ef0ba02923c2a410f1bbad474e3d02",
-    "e2e/fixtures.ts": "fcfdfac47afc559483351e409b26537c945bb51f085ecd0e587cd3294be32256",
+    "e2e/fixtures.ts": "0bcf6fdead577af3ab02980aa3d23d4d935bd511a46a96813553098257bb5b38",
     "e2e/install.spec.ts": "d26ea9797f361d7139517156be6b8d5ccb6c2abbdca69ae345e80e5e7c72c9c7",
     "e2e/interface.spec.ts": "382a5baa86e0517c8c29f51e8001416c2ce7c03c960a98e62c327ea593182315",
     "e2e/notes.ts": "2d6ac3c0b339eaef2815e511cff70d687983d2c5116f66f589f63a7682406828",
     "e2e/offline.spec.ts": "80f9ebdad2285596e4edec0332769f4048231842af06d42f959cdd8d72e2e8ba",
-    "e2e/update.spec.ts": "e9e82d29858b5209ddbd2d218a793889a84d76dd0ceb94b6e6f355a5cb139f82",
+    "e2e/update.spec.ts": "dd63970459f109367cd2386360ed8bfe5c3f2ca29ad84b81d62b88fddd434c0a",
     "icons/icon.svg": "5fc42f4b6be74ca547a7162f685112ceacdad032dd68246e05fec3e8f1cdf552",
     "index.html": "f59d0a62d144a8e2ead87f0af87103f37d671788c4698f5ddd019580806779c8",
     "package-lock.json": "2a2e2abd952080f154db6a45c9becc94c7c38c76b483acb730f37e843b4473b2",
@@ -40,9 +40,9 @@
     "src/kit/backup.ts": "7a58aeecbfcd770066f522f348ccd7a60952651a7f5b3c48b55fc057766f7621",
     "src/kit/base.css": "71d6b529ef1afa1ac863e80f39f1f384b3ce4b7f5633714a56dc00fb067e5888",
     "src/kit/database.ts": "66f8aca93c2ffc7f23b4c71a570886b4e6d754ef424c23006869ece47924813c",
-    "src/kit/install-button.js": "172c165c247d354ddc8a371521532c1aad72c28ceef54fee755588b3f7f52d07",
+    "src/kit/install-button.js": "3e080100e1d3f4b458fd4661b1c99330bb50eb946d74e6c92809938812c10110",
     "src/kit/language.ts": "7e1cdf34d020393a3fdcc1c7fc4ace762d230b653969a76ed599a64bdfe1e66f",
-    "src/kit/service-worker.ts": "f4348b68731c93f99ba78b8ccf69054c44ba465a512100cd33ebad8fde713ed1",
+    "src/kit/service-worker.ts": "34870dd4356f713b1a71661039553552cb0cde3b45c8268c4dc0e1005a53d63d",
     "src/kit/tokens.css": "71a7595296a755b081d2d4a277c75375ceeb61ab511ffc2a91e4eff4d407c1cc",
     "src/kit/updates.ts": "07fc6dff8f6e92d1c9caec3d170365289e2cfe0d38af7b8661e779432b99120f",
     "src/kit/versions.ts": "be3117f65219ef8a1f49744ab37d8fbb50b252f1c4f02084ec3bafb1c4cfa93e",
@@ -54,6 +54,6 @@
     "test/wake-lock.test.ts": "21ac6d67ca4c08393a41d4f5ea0d0914b0c1fd62c64ae6b834e37bcdd4aaf50d",
     "tsconfig.json": "40cd9596d49d7505c1bc1b576c9fef3af6cf9b4cd7d412c4acdaf649d427f1ed",
     "tsconfig.worker.json": "35516b53120304d25039906ba323a54a9ab80ac515082f8c8a5ced1cd8ae808f",
-    "vite.config.ts": "7f4723e685367ecdded077063032845e33b8f15d2965d14bdd964549da113b19"
+    "vite.config.ts": "b06ff7cf529261f43a135aec82f85f2b95c1b2feedeb1db4f17c82582a94311a"
   }
 }
