@@ -1,32 +1,16 @@
-use gpui::{
-    App, Bounds, Context, TitlebarOptions, Window, WindowBounds, WindowOptions, div, prelude::*,
-    px, size,
-};
+use gpui::{App, Bounds, TitlebarOptions, WindowBounds, WindowOptions, prelude::*, px, size};
+use gpui_base::Root;
 
-#[allow(dead_code)]
-mod appearance;
+mod checklist;
+mod kit;
+mod ui;
 
 /// The name shown to people.
 const APP_NAME: &str = "@STRING_NAME@";
 
-struct Starter;
-
-impl Render for Starter {
-    fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let palette = appearance::Palette::for_appearance(window.appearance());
-        div()
-            .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(palette.background)
-            .text_color(palette.text)
-            .child(APP_NAME)
-    }
-}
-
 fn main() {
     gpui_platform::application().run(|cx: &mut App| {
+        gpui_base::init(cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 cx.quit();
@@ -34,10 +18,11 @@ fn main() {
         })
         .detach();
 
-        let bounds = Bounds::centered(None, size(px(420.0), px(320.0)), cx);
+        let bounds = Bounds::centered(None, size(px(640.), px(640.)), cx);
         let opening = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
+                window_min_size: Some(size(px(360.), px(360.))),
                 titlebar: Some(TitlebarOptions {
                     title: Some(APP_NAME.into()),
                     ..Default::default()
@@ -46,11 +31,10 @@ fn main() {
                 ..Default::default()
             },
             |window, cx| {
-                cx.new(|cx| {
-                    cx.observe_window_appearance(window, |_, _, cx| cx.notify())
-                        .detach();
-                    Starter
-                })
+                let path = kit::store::default_path::<checklist::Checklist>();
+                let view = cx.new(|cx| ui::Starter::new(path, window, cx));
+                // Tab and dialogs need this as the first view.
+                cx.new(|cx| Root::new(view, window, cx))
             },
         );
         cx.spawn(async move |cx| match opening.await {
@@ -62,18 +46,4 @@ fn main() {
         })
         .detach();
     });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::appearance::Palette;
-    use gpui::WindowAppearance;
-
-    #[test]
-    fn starter_uses_distinct_light_and_dark_palettes() {
-        let light = Palette::for_appearance(WindowAppearance::Light);
-        let dark = Palette::for_appearance(WindowAppearance::Dark);
-        assert!(light.background.r > dark.background.r);
-        assert!(light.text.r < dark.text.r);
-    }
 }

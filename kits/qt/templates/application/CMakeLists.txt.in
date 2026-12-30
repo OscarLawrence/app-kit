@@ -33,13 +33,13 @@ qt_add_qml_module(starter_module
     CLASS_NAME StarterPlugin
     OUTPUT_DIRECTORY "${QT_QML_OUTPUT_DIRECTORY}/@NAK_QML_PATH@"
     IMPORTS NativeAppKit.Controls
-    SOURCES app/Backend.h app/Backend.cpp app/AboutInfo.h app/AboutInfo.cpp
+    SOURCES app/Backend.h app/Backend.cpp app/Checklist.h app/Checklist.cpp app/AboutInfo.h app/AboutInfo.cpp
     QML_FILES app/Main.qml app/AboutDialog.qml
     RESOURCES app/icon.svg ${about_files}
 )
 target_compile_definitions(starter_module PRIVATE STARTER_QT_VERSION="${Qt6_VERSION}")
 target_include_directories(starter_module PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/app")
-target_link_libraries(starter_module PRIVATE Qt6::Quick Qt6::QuickControls2 nak_controls)
+target_link_libraries(starter_module PUBLIC nak_core PRIVATE Qt6::Quick Qt6::QuickControls2 nak_controls)
 nak_cxx(starter_module)
 
 # What the package check reads about this build.

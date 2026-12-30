@@ -1,5 +1,8 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import NativeAppKit.Controls
 
@@ -8,13 +11,40 @@ ThemedWindow {
 
     required property Backend backend
     readonly property bool captureReady: mark.status === Image.Ready
+    property string notice: ""
+
+    function add() {
+        // What the person typed stays if it could not be stored.
+        if (backend.add(newItem.text))
+            newItem.clear()
+    }
 
     visible: true
-    width: 520
-    height: 360
+    width: 640
+    height: 640
     minimumWidth: mobile ? 0 : 320
     minimumHeight: mobile ? 0 : 256
     title: qsTr(@NAK_STRING_NAME@)
+
+    Connections {
+        target: window.backend
+
+        // The last failure is over once something could be stored.
+        function onSaved() { window.notice = "" }
+        function onSaveFailed() { window.notice = qsTr("This wasn't saved. Check the free space and try again.") }
+        function onBackupSaved() { window.notice = qsTr("Backup saved.") }
+        function onBackupFailed() { window.notice = qsTr("The backup wasn't saved.") }
+        function onBackupRestored() { window.notice = qsTr("Backup restored.") }
+        function onBackupRejected(newer: bool) {
+            window.notice = newer
+                ? qsTr("This backup comes from a newer version of the app. Nothing was changed.")
+                : qsTr("This file can't be read or isn't a backup of this app. Nothing was changed.")
+        }
+        function onBackupOffered(count: int) {
+            restoreQuestion.offered = count
+            restoreQuestion.open()
+        }
+    }
 
     AboutDialog {
         id: aboutDialog
@@ -25,6 +55,50 @@ ThemedWindow {
     Shortcut {
         sequences: [StandardKey.HelpContents]
         onActivated: aboutDialog.open()
+    }
+
+    FileDialog {
+        id: saveDialog
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "json"
+        nameFilters: ["JSON (*.json)"]
+        onAccepted: window.backend.saveBackup(selectedFile)
+    }
+
+    FileDialog {
+        id: restoreDialog
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["JSON (*.json)"]
+        onAccepted: window.backend.readBackup(selectedFile)
+    }
+
+    Dialog {
+        id: deleteQuestion
+        property int row: -1
+        objectName: "deleteQuestion"
+        anchors.centerIn: parent
+        modal: true
+        width: Math.min(window.width - 2 * window.theme.metrics.spaceLg, 400)
+        title: qsTr("Delete this item?")
+        standardButtons: Dialog.Cancel | Dialog.Ok
+        onAccepted: window.backend.remove(row)
+    }
+
+    Dialog {
+        id: restoreQuestion
+        property int offered: 0
+        objectName: "restoreQuestion"
+        anchors.centerIn: parent
+        modal: true
+        width: Math.min(window.width - 2 * window.theme.metrics.spaceLg, 400)
+        title: qsTr("Replace the whole list?")
+        standardButtons: Dialog.Cancel | Dialog.Ok
+        onAccepted: window.backend.acceptBackup()
+
+        contentItem: Label {
+            text: qsTr("Items now: %1").arg(window.backend.count) + "\n"
+                + qsTr("Items in the backup: %1").arg(restoreQuestion.offered)
+        }
     }
 
     // Scrolls when large text, landscape or a keyboard leaves too little room.
@@ -56,53 +130,141 @@ ThemedWindow {
         }
 
         Label {
-            objectName: "status"
+            objectName: "notice"
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            verticalAlignment: Text.AlignVCenter
+            visible: text !== ""
+            text: window.notice
             wrapMode: Text.Wrap
-            text: window.backend.active ? qsTr("Active") : qsTr("Inactive")
-            color: window.theme.colors.foreground
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: text
         }
 
-        Button {
-            id: toggleButton
-            objectName: "toggleButton"
+        ColumnLayout {
+            visible: window.backend.problem !== Backend.NoProblem
             Layout.fillWidth: true
-            Layout.minimumHeight: Math.max(window.theme.metrics.controlHeight, implicitHeight)
-            focusPolicy: Qt.StrongFocus
-            text: qsTr("Toggle")
-            onClicked: window.backend.toggle()
+            spacing: window.theme.metrics.spaceMd
 
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -window.theme.metrics.spaceXs
-                visible: toggleButton.visualFocus
-                color: "transparent"
-                border.color: window.theme.colors.focus
-                border.width: 2
-                radius: window.theme.metrics.radiusSmall
+            Label {
+                objectName: "problem"
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: {
+                    switch (window.backend.problem) {
+                    case Backend.InUse:
+                        return qsTr("The app is already open in another window.")
+                    case Backend.Newer:
+                        return qsTr("The data comes from a newer version of the app.")
+                    case Backend.Damaged:
+                        return qsTr("The file with your data is damaged. It was not changed.")
+                    default:
+                        return qsTr("The file with your data can't be opened. It was not changed.")
+                    }
+                }
+            }
+
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WrapAnywhere
+                textFormat: Text.PlainText
+                text: window.backend.dataFile
+                color: window.theme.colors.mutedForeground
+            }
+
+            Button {
+                objectName: "retry"
+                text: qsTr("Try again")
+                onClicked: window.backend.load()
             }
         }
 
+        ColumnLayout {
+            visible: window.backend.problem === Backend.NoProblem
+            Layout.fillWidth: true
+            spacing: window.theme.metrics.spaceMd
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                TextField {
+                    id: newItem
+                    objectName: "newItem"
+                    Layout.fillWidth: true
+                    maximumLength: 200
+                    Accessible.name: qsTr("New item")
+                    onAccepted: window.add()
+                }
+
+                Button {
+                    objectName: "add"
+                    text: qsTr("Add")
+                    onClicked: window.add()
+                }
+            }
+
+            Repeater {
+                model: window.backend
+
+                RowLayout {
+                    id: row
+
+                    required property int index
+                    required property string text
+                    required property bool done
+
+                    Layout.fillWidth: true
+
+                    CheckBox {
+                        id: box
+                        objectName: "item" + row.index
+                        Layout.fillWidth: true
+                        text: row.text
+                        checked: row.done
+                        onClicked: {
+                            window.backend.setDone(row.index, checked)
+                            // Shows the stored state again if saving failed.
+                            checked = Qt.binding(() => row.done)
+                        }
+                    }
+
+                    Button {
+                        objectName: "delete" + row.index
+                        text: qsTr("Delete")
+                        Accessible.name: qsTr("Delete %1").arg(row.text)
+                        onClicked: {
+                            deleteQuestion.row = row.index
+                            deleteQuestion.open()
+                        }
+                    }
+                }
+            }
+
+            RowLayout {
+                Button {
+                    objectName: "saveBackup"
+                    text: qsTr("Save backup")
+                    onClicked: {
+                        saveDialog.selectedFile = window.backend.suggestedBackup()
+                        saveDialog.open()
+                    }
+                }
+
+                Button {
+                    objectName: "restoreBackup"
+                    text: qsTr("Restore backup")
+                    onClicked: restoreDialog.open()
+                }
+            }
+        }
+
+        Item {
+            Layout.fillHeight: true
+        }
+
         Button {
-            id: aboutButton
             objectName: "aboutButton"
             Layout.alignment: Qt.AlignRight
-            Layout.minimumHeight: Math.max(window.theme.metrics.controlHeight, implicitHeight)
-            focusPolicy: Qt.StrongFocus
             text: qsTr("About and licenses")
             onClicked: aboutDialog.open()
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -window.theme.metrics.spaceXs
-                visible: aboutButton.visualFocus
-                color: "transparent"
-                border.color: window.theme.colors.focus
-                border.width: 2
-                radius: window.theme.metrics.radiusSmall
-            }
         }
     }
 }

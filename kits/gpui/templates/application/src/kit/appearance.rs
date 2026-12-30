@@ -31,3 +31,16 @@ impl Palette {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn light_and_dark_differ() {
+        let light = Palette::for_appearance(WindowAppearance::Light);
+        let dark = Palette::for_appearance(WindowAppearance::Dark);
+        assert!(light.background.r > dark.background.r);
+        assert!(light.text.r < dark.text.r);
+    }
+}

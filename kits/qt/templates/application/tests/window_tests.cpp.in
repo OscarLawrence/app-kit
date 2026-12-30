@@ -2,74 +2,189 @@
 #include "theme.h"
 #include "ui_language.h"
 
+#include <QDir>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QTest>
+
+using namespace Qt::StringLiterals;
+
+namespace {
+
+QQuickItem *findIn(QQuickItem *item, const QString &name)
+{
+    if (item->objectName() == name && item->isVisible())
+        return item;
+    const auto children = item->childItems();
+    for (auto *child : children) {
+        if (auto *found = findIn(child, name))
+            return found;
+    }
+    return nullptr;
+}
+
+// The app in a window, with data of its own.
+struct App {
+    QTemporaryDir folder;
+    Backend backend;
+    nak::Theme theme;
+    nak::UiLanguage language;
+    QQmlApplicationEngine engine;
+    QQuickWindow *window = nullptr;
+
+    App() : backend(folder.filePath(u"data"_s)), language({}, {})
+    {
+        theme.update({}, Qt::ColorScheme::Dark);
+        engine.setInitialProperties({
+            {QStringLiteral("backend"), QVariant::fromValue(&backend)},
+            {QStringLiteral("theme"), QVariant::fromValue(&theme)},
+            {QStringLiteral("uiLanguage"), QVariant::fromValue(&language)}
+        });
+        engine.loadFromModule("@NAK_QML_URI@", "Main");
+        if (engine.rootObjects().size() == 1)
+            window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    }
+
+    [[nodiscard]] bool start() const
+    {
+        if (!window)
+            return false;
+        window->requestActivate();
+        return QTest::qWaitForWindowExposed(window) && QTest::qWaitForWindowActive(window)
+            && QTest::qWaitFor([this] { return window->property("captureReady").toBool(); });
+    }
+
+    [[nodiscard]] QQuickItem *find(const QString &name) const { return findIn(window->contentItem(), name); }
+
+    [[nodiscard]] QObject *dialog(const QString &name) const { return window->findChild<QObject *>(name); }
+
+    // Tabs to a control, as a person without a mouse does, and presses it.
+    [[nodiscard]] bool press(const QString &name) const
+    {
+        for (int tabs = 0; tabs < 20; ++tabs) {
+            if (window->activeFocusItem() && window->activeFocusItem()->objectName() == name) {
+                QTest::keyClick(window, Qt::Key_Space);
+                return true;
+            }
+            QTest::keyClick(window, Qt::Key_Tab);
+        }
+        return false;
+    }
+
+    void type(const QString &text) const
+    {
+        for (const auto letter : text)
+            QTest::sendKeyEvent(QTest::Click, window, Qt::Key_unknown, QString(letter), Qt::NoModifier);
+    }
+};
+
+} // namespace
 
 class WindowTests : public QObject
 {
     Q_OBJECT
 
 private slots:
-    void togglesFromKeyboard();
+    void init()
+    {
+#ifdef Q_OS_MACOS
+        // The offscreen Qt backend can emit this one-time system font diagnostic.
+        // Qt's animation timer also warns intermittently under offscreen load.
+        QTest::failOnWarning(QRegularExpression(QStringLiteral(
+            R"(\A(?!(?:Populating font family aliases took [0-9]+ ms\. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost\.|QUnifiedTimer::stopAnimationDriver: driver is not running)\s*\z))")));
+#else
+        // Qt's animation timer warns intermittently under offscreen load.
+        QTest::failOnWarning(QRegularExpression(QStringLiteral(
+            R"(\A(?!QUnifiedTimer::stopAnimationDriver: driver is not running\s*\z))")));
+#endif
+    }
+
+    void keyboardAloneIsEnough();
+    void failedSaveIsShownAndKeepsTheText();
+    void restoringAsksFirst();
+    void aboutShowsTheQtNotice();
 };
 
-void WindowTests::togglesFromKeyboard()
+void WindowTests::keyboardAloneIsEnough()
 {
-#ifdef Q_OS_MACOS
-    // The offscreen Qt backend can emit this one-time system font diagnostic.
-    // Qt's animation timer also warns intermittently under offscreen load.
-    QTest::failOnWarning(QRegularExpression(QStringLiteral(
-        R"(\A(?!(?:Populating font family aliases took [0-9]+ ms\. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost\.|QUnifiedTimer::stopAnimationDriver: driver is not running)\s*\z))")));
-#else
-    // Qt's animation timer warns intermittently under offscreen load.
-    QTest::failOnWarning(QRegularExpression(QStringLiteral(
-        R"(\A(?!QUnifiedTimer::stopAnimationDriver: driver is not running\s*\z))")));
-#endif
-    Backend backend;
-    nak::Theme theme;
-    theme.update({}, Qt::ColorScheme::Dark);
-    nak::UiLanguage language({}, {});
-    QQmlApplicationEngine engine;
-    engine.setInitialProperties({
-        {QStringLiteral("backend"), QVariant::fromValue(&backend)},
-        {QStringLiteral("theme"), QVariant::fromValue(&theme)},
-        {QStringLiteral("uiLanguage"), QVariant::fromValue(&language)}
-    });
-    engine.loadFromModule("@NAK_QML_URI@", "Main");
-    QCOMPARE(engine.rootObjects().size(), 1);
-    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
-    QVERIFY(window);
-    QCOMPARE(window->title(), QStringLiteral(@NAK_STRING_NAME@));
-    auto *button = window->findChild<QQuickItem *>(QStringLiteral("toggleButton"));
-    auto *status = window->findChild<QQuickItem *>(QStringLiteral("status"));
-    QVERIFY(button);
-    QVERIFY(status);
-    QCOMPARE(status->property("text").toString(), QStringLiteral("Inactive"));
-    window->requestActivate();
-    QVERIFY(QTest::qWaitForWindowExposed(window));
-    QVERIFY(QTest::qWaitForWindowActive(window));
-    QTRY_VERIFY(window->property("captureReady").toBool());
-    QTest::keyClick(window, Qt::Key_Tab);
-    QTRY_VERIFY(button->hasActiveFocus());
-    QVERIFY(button->property("visualFocus").toBool());
-    QTest::keyClick(window, Qt::Key_Space);
-    QTRY_VERIFY(backend.active());
-    QTRY_COMPARE(status->property("text").toString(), QStringLiteral("Active"));
+    App app;
+    QVERIFY(app.start());
+    QCOMPARE(app.window->title(), QStringLiteral(@NAK_STRING_NAME@));
+    QTest::keyClick(app.window, Qt::Key_Tab);
+    QTRY_VERIFY(app.find(u"newItem"_s)->hasActiveFocus());
+    app.type(u"Milk"_s);
+    QTest::keyClick(app.window, Qt::Key_Return);
+    QCOMPARE(app.backend.count(), 1);
+    QCOMPARE(app.find(u"newItem"_s)->property("text").toString(), QString());
 
-    // The About view opens from the keyboard and shows the Qt notice.
-    auto *dialog = window->findChild<QObject *>(QStringLiteral("aboutDialog"));
+    QVERIFY(app.press(u"item0"_s));
+    QVERIFY(app.backend.data(app.backend.index(0), Backend::DoneRole).toBool());
+
+    auto *question = app.dialog(u"deleteQuestion"_s);
+    QVERIFY(question);
+    QVERIFY(app.press(u"delete0"_s));
+    QTRY_VERIFY(question->property("opened").toBool());
+    QTest::keyClick(app.window, Qt::Key_Escape);
+    QTRY_VERIFY(!question->property("visible").toBool());
+    QCOMPARE(app.backend.count(), 1);
+    QVERIFY(QMetaObject::invokeMethod(question, "open"));
+    QVERIFY(QMetaObject::invokeMethod(question, "accept"));
+    QCOMPARE(app.backend.count(), 0);
+}
+
+void WindowTests::failedSaveIsShownAndKeepsTheText()
+{
+    App app;
+    QVERIFY(app.start());
+    const auto data = app.folder.filePath(u"data"_s);
+    QVERIFY(QDir(data).removeRecursively());
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"data.save:"_s));
+    auto *field = app.find(u"newItem"_s);
+    field->forceActiveFocus();
+    app.type(u"Milk"_s);
+    QTest::keyClick(app.window, Qt::Key_Return);
+    QVERIFY(app.find(u"notice"_s));
+    QCOMPARE(field->property("text").toString(), u"Milk"_s);
+    QCOMPARE(app.backend.count(), 0);
+
+    QVERIFY(QDir().mkpath(data));
+    QTest::keyClick(app.window, Qt::Key_Return);
+    QCOMPARE(app.backend.count(), 1);
+    QVERIFY(!app.find(u"notice"_s));
+}
+
+void WindowTests::restoringAsksFirst()
+{
+    App app;
+    QVERIFY(app.start());
+    const auto file = QUrl::fromLocalFile(app.folder.filePath(u"backup.json"_s));
+    app.backend.saveBackup(file);
+    QVERIFY(app.backend.add(u"Milk"_s));
+    auto *question = app.dialog(u"restoreQuestion"_s);
+    QVERIFY(question);
+    app.backend.readBackup(file);
+    QTRY_VERIFY(question->property("opened").toBool());
+    QCOMPARE(app.backend.count(), 1);
+    QVERIFY(QMetaObject::invokeMethod(question, "accept"));
+    QCOMPARE(app.backend.count(), 0);
+}
+
+void WindowTests::aboutShowsTheQtNotice()
+{
+    App app;
+    QVERIFY(app.start());
+    auto *dialog = app.dialog(u"aboutDialog"_s);
     QVERIFY(dialog);
-    QTest::keyClick(window, Qt::Key_Tab);
-    QTest::keyClick(window, Qt::Key_Space);
+    QVERIFY(app.press(u"aboutButton"_s));
     QTRY_VERIFY(dialog->property("opened").toBool());
-    auto *text = window->findChild<QObject *>(QStringLiteral("aboutText"));
+    auto *text = app.window->findChild<QObject *>(u"aboutText"_s);
     QVERIFY(text);
-    QVERIFY(text->property("text").toString().contains(QStringLiteral("Qt framework")));
-    QTest::keyClick(window, Qt::Key_Escape);
+    QVERIFY(text->property("text").toString().contains(u"Qt framework"_s));
+    QTest::keyClick(app.window, Qt::Key_Escape);
     QTRY_VERIFY(!dialog->property("opened").toBool());
 }
 

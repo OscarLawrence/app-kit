@@ -14,10 +14,10 @@ int main(int argc, char *argv[])
                      QStringLiteral("@NAK_SLUG@"), QStringLiteral(@NAK_STRING_NAME@),
                      QStringLiteral(STARTER_VERSION), QStringLiteral("@NAK_APP_ID@")}.apply(app);
 
-    // Services are injected here as in app/main.cpp. Save state with
-    // nak::onLeavingForeground: a mobile system may end the app at any time.
+    // Services are injected here as in app/main.cpp. Every change is stored at once. Save anything
+    // else with nak::onLeavingForeground: a mobile system may end the app at any time.
     nak::MobileAppearance appearance(QStringLiteral("@NAK_SLUG@"));
-    Backend backend;
+    Backend backend(nak::AppPaths::current().data);
     QQmlApplicationEngine engine;
     QObject::connect(&appearance.language, &nak::UiLanguage::changed, &engine,
                      &QQmlApplicationEngine::retranslate);

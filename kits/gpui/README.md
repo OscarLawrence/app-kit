@@ -22,7 +22,7 @@ On Debian-based distributions, the corresponding build packages are
 libxkbcommon-x11-dev libwayland-dev`. Launch from a Wayland or X11 desktop
 session with installed fonts and a working Vulkan or OpenGL driver.
 
-From the kit checkout, run the disposable starter check:
+From the kit checkout, with Go installed, run the disposable starter check:
 
 ```sh
 scripts/verify-generated-app.sh starter --run
@@ -30,11 +30,11 @@ scripts/verify-generated-app.sh starter --run
 
 The check generates `sample-tool` in a fresh directory, builds and tests it
 with its lockfile, then launches it. Close the window to finish and clean up.
-To keep a project for development, use an existing parent directory on disk:
+To keep a project for development, use the shared CLI, [App Kit](../../README.md):
 
 ```sh
-cargo run --locked -- doctor
-cargo run --locked -- new sample-tool --parent "$PWD/.."
+app-kit doctor gpui
+app-kit new gpui sample-tool --display-name "Sample Tool" --parent ~/Projects
 ```
 
 Use a name that starts with a lowercase ASCII letter and contains only
@@ -46,8 +46,10 @@ graphics driver work together. Confirm that the window displays
 `sample-tool` and that closing it exits the process.
 
 The generator refuses to overwrite an existing directory, file, or symlink.
-The generated project includes a minimal GPUI window, the kit appearance
-palette, a Cargo manifest with pinned dependencies, and a lockfile. It builds
+The generated project is a small checklist. It stores its items, saves and
+restores backups, and uses [gpui-base](https://crates.io/crates/gpui-base) for
+buttons and text input. What belongs to the kit is in `src/kit`. The project
+has a Cargo manifest with pinned dependencies and a lockfile, and builds
 independently of this checkout using the normal Cargo registry or an existing
 local cache.
 

@@ -45,8 +45,12 @@ echo "Verification directory $run"
 export TMPDIR="$run"
 export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
 cd "$kit"
-cargo run --locked -- doctor
-cargo run --locked -- new "$app" --parent "$run"
+# The CLI creates apps from the committed snapshot. Pack it first to check a change.
+(
+    cd ../..
+    go run ./cmd/app-kit doctor gpui
+    go run ./cmd/app-kit new gpui "$app" --parent "$run"
+)
 
 cd "$run/$app"
 export CARGO_TARGET_DIR="$PWD/target"

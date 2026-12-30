@@ -9,8 +9,14 @@ required to open the Counter window.
 cargo fmt --all -- --check
 cargo check --locked --all-targets
 cargo build --locked --example counter
+cargo test --locked --examples
 cargo run --locked --example counter
+cargo run --locked --example starter
 ```
+
+`starter` is the template in `templates/application`, built with the kit's
+name. It keeps its data in `~/.local/share/gpui-app-kit`; set `XDG_DATA_HOME`
+to use another folder.
 
 For the graphical smoke check, confirm the window opens at zero, Count and
 Space increment it, R resets it, and closing the last window exits. Record
@@ -46,14 +52,13 @@ README and `desktop-file-utils`.
 Both checks allocate a unique directory under `/var/tmp` or under the
 existing directory named by `TMPDIR`. This also holds temporary files
 created by child tools during the run. The generated app uses a fresh
-Cargo target, and makepkg uses a separate fresh release target. The kit
-CLI and Cargo download cache can be reused. The script cleans up the
+Cargo target, and makepkg uses a separate fresh release target. The CLI and Cargo download cache can be reused. The script cleans up the
 generated project, builds, and package on exit. Follow the generated
 project's README to keep an archive for an installation check.
 
-After scaffold changes, generate a fresh app with `new` and build it with
-its generated lockfile. The CLI copies `kit/appearance.rs` into new projects.
-Counter reads that source directly and Focus carries its own scaffolded
-copy. When changing the palette, review both consumers. The starter lockfile
-is seeded from the root lockfile, so verify a locked build of a fresh project
-when changing the GPUI dependency set.
+After scaffold changes, commit, run `go run ./cmd/pack-kit --kit gpui` from the
+repository root, and build a fresh app with its generated lockfile. That
+lockfile is the kit's own `Cargo.lock` with another name in it, so the
+dependencies in `Cargo.toml` and `templates/application/Cargo.toml.in` must be
+the same. Counter reads the palette from the template, and Focus carries its
+own copy.

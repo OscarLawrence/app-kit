@@ -1,0 +1,28 @@
+#pragma once
+
+#include <QJsonValue>
+#include <QList>
+#include <QString>
+
+#include <optional>
+
+// The example's data. Replace it with your own.
+struct Item {
+    QString text;
+    bool done = false;
+
+    bool operator==(const Item &) const = default;
+};
+
+struct Checklist {
+    static constexpr char app[] = "@NAK_SLUG@";
+    static constexpr int version = 1;
+    static constexpr int maxText = 200;
+
+    QList<Item> items;
+
+    // The text as it is stored. Empty if there is none or it is too long.
+    static QString itemText(const QString &input);
+    static std::optional<Checklist> fromJson(const QJsonValue &json, int version);
+    QJsonValue toJson() const;
+};

@@ -33,7 +33,9 @@ A kit is free in its technology and bound by this contract. Something belongs he
 ## Principles of the apps
 
 - **Local first:** data stays on the device. No account, no telemetry and no request to others by default.
-- **No silent data loss:** show new state once it is stored, show failed writes, and keep what the person typed.
+- **No silent data loss:** show failed writes, and keep what the person typed. A change is made to a copy, stored, and
+  only then shown. Data that cannot be read is reported and never overwritten. A second window cannot overwrite the
+  first one's changes. A backup is checked completely before it replaces anything.
 - **For everyone:** keyboard use, visible focus, names for screen readers, scalable text, light and dark. Color
   never carries a meaning alone.
 - **Honest claims:** state only what was verified, and on what.

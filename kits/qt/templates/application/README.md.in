@@ -1,8 +1,16 @@
 # @NAK_SLUG@
 
-A compiled, local-first Qt Quick starter. **Toggle** changes the sample state;
-use **Tab** to focus it and **Space** to activate it. Replace the sample backend
-and view with the application's actual behavior.
+A compiled, local-first Qt Quick starter: a small checklist that stores its items
+and saves and restores backups. Replace the example with your own app:
+
+- `app/Checklist.*` is the data and its checks, `app/Backend.*` changes it for the
+  window, and `app/Main.qml` shows it.
+- `nak::Store` from the toolkit keeps the data in `data.json` in the app's data
+  folder. It locks the file against a second window, replaces it only once the new
+  one is complete, and never overwrites a file it can't read. Its `change` edits a
+  copy, and the window shows it only once it is stored.
+- When the format of the data changes, raise `Checklist::version` and convert older
+  files in `fromJson`.
 
 - Executable: `@NAK_SLUG@`
 - Application ID: `@NAK_APP_ID@`
@@ -10,7 +18,7 @@ and view with the application's actual behavior.
 
 ## Build and run
 
-Use CMake 3.25+, a C++20 compiler, Qt 6.12.1 (Quick, Quick Controls, SVG including
+Use CMake 3.25+, a C++20 compiler, Qt 6.12.1 (Quick, Quick Controls, Quick Dialogs, SVG including
 its image plugin, and Qt Test for tests), and Ninja or GNU Make. Qt's
 LinguistTools (Arch: `qt6-tools`) build the translations: development builds
 work without them in English only, and the `package` preset fails. Point

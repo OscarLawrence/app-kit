@@ -16,6 +16,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QSvgRenderer>
+#include <QTemporaryDir>
 
 #include <cstdlib>
 
@@ -87,7 +88,9 @@ int main(int argc, char *argv[])
 #endif
     refresh();
 
-    Backend backend;
+    // A picture must not show or change the person's own data.
+    const QTemporaryDir captureData;
+    Backend backend(capture.output.isEmpty() ? nak::AppPaths::current().data : captureData.path());
     QQmlApplicationEngine engine;
     QObject::connect(&language, &nak::UiLanguage::changed, &engine, &QQmlApplicationEngine::retranslate);
     engine.setInitialProperties({

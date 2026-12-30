@@ -1,6 +1,6 @@
 # @PACKAGE_NAME@
 
-A GPUI desktop starter. On Linux, use Rust 1.100.1 or later and a graphical session.
+A GPUI desktop starter: a small checklist that stores its items and saves and restores backups. On Linux, use Rust 1.100.1 or later and a graphical session.
 
 ```sh
 cargo build --locked
@@ -8,7 +8,16 @@ cargo test --locked
 cargo run --locked
 ```
 
-The starter opens a window that follows the desktop appearance reported by GPUI. Close the window to exit.
+The window follows the desktop's light or dark appearance. Close it to exit.
+
+## Make it your app
+
+- `src/checklist.rs` is the example's data, and `src/ui.rs` shows and changes it. Replace both.
+- `src/kit` belongs to App Kit. `kit::store` keeps the data in `~/.local/share/@PACKAGE_NAME@/data.json`: it locks it
+  against a second window, replaces the file only once the new one is complete, and never overwrites a file it can't
+  read. Its `change` edits a copy and shows it only once it is stored.
+- When the format of the data changes, raise `Data::VERSION` and convert older files in `kit::store::parse`.
+- Buttons and text input come from [gpui-base](https://crates.io/crates/gpui-base), which leaves the look to the app.
 
 ## Build and install an Arch package
 
@@ -36,6 +45,7 @@ lockfile, then builds and tests the release binary with Cargo networking disable
 Launch the installed desktop entry from your application menu or use the command
 above in your desktop session. Close the window to exit.
 
-Before distributing your app, set its license metadata and keep the package
+Before distributing your app, set its license metadata, include the license texts of its dependencies (GPUI and
+gpui-base are under Apache-2.0), and keep the package
 version in sync with `Cargo.toml`. Increase `pkgrel` for packaging changes
 within the same version. The recipe is for local builds from your app checkout.

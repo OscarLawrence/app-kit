@@ -16,9 +16,27 @@
 <context>
     <name>Main</name>
     <message><source>About and licenses</source><translation>Über und Lizenzen</translation></message>
-    <message><source>Active</source><translation>Aktiv</translation></message>
-    <message><source>Inactive</source><translation>Inaktiv</translation></message>
-    <message><source>Toggle</source><translation>Umschalten</translation></message>
+    <message><source>Add</source><translation>Hinzufügen</translation></message>
+    <message><source>Backup restored.</source><translation>Sicherung wiederhergestellt.</translation></message>
+    <message><source>Backup saved.</source><translation>Sicherung gespeichert.</translation></message>
+    <message><source>Delete</source><translation>Löschen</translation></message>
+    <message><source>Delete %1</source><translation>%1 löschen</translation></message>
+    <message><source>Delete this item?</source><translation>Diesen Eintrag löschen?</translation></message>
+    <message><source>Items in the backup: %1</source><translation>Einträge in der Sicherung: %1</translation></message>
+    <message><source>Items now: %1</source><translation>Einträge jetzt: %1</translation></message>
+    <message><source>New item</source><translation>Neuer Eintrag</translation></message>
+    <message><source>Replace the whole list?</source><translation>Die ganze Liste ersetzen?</translation></message>
+    <message><source>Restore backup</source><translation>Sicherung wiederherstellen</translation></message>
+    <message><source>Save backup</source><translation>Sicherung speichern</translation></message>
+    <message><source>The app is already open in another window.</source><translation>Die App ist schon in einem anderen Fenster geöffnet.</translation></message>
+    <message><source>The backup wasn't saved.</source><translation>Die Sicherung wurde nicht gespeichert.</translation></message>
+    <message><source>The data comes from a newer version of the app.</source><translation>Die Daten stammen von einer neueren Version der App.</translation></message>
+    <message><source>The file with your data can't be opened. It was not changed.</source><translation>Die Datei mit deinen Daten lässt sich nicht öffnen. Sie wurde nicht verändert.</translation></message>
+    <message><source>The file with your data is damaged. It was not changed.</source><translation>Die Datei mit deinen Daten ist beschädigt. Sie wurde nicht verändert.</translation></message>
+    <message><source>This backup comes from a newer version of the app. Nothing was changed.</source><translation>Diese Sicherung stammt von einer neueren Version der App. Es wurde nichts verändert.</translation></message>
+    <message><source>This file can't be read or isn't a backup of this app. Nothing was changed.</source><translation>Diese Datei ist nicht lesbar oder keine Sicherung dieser App. Es wurde nichts verändert.</translation></message>
+    <message><source>This wasn't saved. Check the free space and try again.</source><translation>Das wurde nicht gespeichert. Prüfe den freien Speicherplatz und versuche es noch einmal.</translation></message>
+    <message><source>Try again</source><translation>Noch einmal versuchen</translation></message>
     <message><source>Unexpected positional arguments.</source><translation>Unerwartete Argumente.</translation></message>
 </context>
 </TS>

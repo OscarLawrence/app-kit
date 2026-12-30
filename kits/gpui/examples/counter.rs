@@ -3,7 +3,7 @@ use gpui::{
     WindowOptions, actions, div, prelude::*, px, size,
 };
 
-#[path = "../kit/appearance.rs"]
+#[path = "../templates/application/src/kit/appearance.rs"]
 mod appearance;
 
 use appearance::Palette;
