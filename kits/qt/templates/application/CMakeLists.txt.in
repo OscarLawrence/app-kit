@@ -50,11 +50,15 @@ if(qt_type STREQUAL "STATIC_LIBRARY")
 endif()
 configure_file(licensing/build-info.json.in "${CMAKE_CURRENT_BINARY_DIR}/build-info.json" @ONLY)
 
-# Translations are built when Qt's LinguistTools are installed.
+# Translations need Qt's LinguistTools. Development builds work without them; packages must not.
+option(NAK_REQUIRE_TRANSLATIONS "Fail when translations cannot be built" OFF)
 find_package(Qt6 QUIET OPTIONAL_COMPONENTS LinguistTools)
 function(starter_translations target)
     if(TARGET Qt6::lrelease)
         qt_add_translations(${target} TS_FILES app/i18n/@NAK_SLUG@_de.ts RESOURCE_PREFIX /i18n)
+    elseif(NAK_REQUIRE_TRANSLATIONS)
+        message(FATAL_ERROR "Qt LinguistTools not found, so the package would have no translations. "
+            "Install them (Arch: qt6-tools) or configure with -DNAK_REQUIRE_TRANSLATIONS=OFF.")
     else()
         message(STATUS "Qt LinguistTools unavailable: the app is built with English strings only")
     endif()

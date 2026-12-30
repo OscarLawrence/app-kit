@@ -74,7 +74,10 @@ fn generate(destination: &Path, name: &str) -> io::Result<()> {
     );
     let readme = README.replace("@PACKAGE_NAME@", name);
     let pkgbuild = PKGBUILD.replace("@PACKAGE_NAME@", name);
-    let desktop_entry = DESKTOP_ENTRY.replace("@PACKAGE_NAME@", name);
+    let desktop_entry = DESKTOP_ENTRY
+        .replace("@PACKAGE_NAME@", name)
+        .replace("@DESKTOP_NAME@", name);
+    let starter = STARTER.replace("@STRING_NAME@", name);
     let desktop_path = format!("packaging/arch/{name}.desktop");
 
     // Reserve the destination in one operation, including when another generator is running.
@@ -85,7 +88,7 @@ fn generate(destination: &Path, name: &str) -> io::Result<()> {
         for (path, contents) in [
             ("Cargo.toml", manifest.as_str()),
             ("Cargo.lock", lockfile.as_str()),
-            ("src/main.rs", STARTER),
+            ("src/main.rs", starter.as_str()),
             ("src/appearance.rs", APPEARANCE),
             ("README.md", readme.as_str()),
             ("packaging/arch/PKGBUILD", pkgbuild.as_str()),

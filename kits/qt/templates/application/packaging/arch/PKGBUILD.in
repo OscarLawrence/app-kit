@@ -3,17 +3,18 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc='Local-first Qt Quick application'
 arch=('x86_64')
-license=('@NAK_LICENSE_ID@' 'MIT')
+license=(@NAK_ARCH_LICENSES@)
 depends=('glibc' 'libgcc' 'libstdc++' 'qt6-base' 'qt6-declarative' 'qt6-svg')
 optdepends=('qt6-wayland: native Wayland support')
-makedepends=('cmake')
+makedepends=('cmake' 'qt6-tools')
 options=('!debug')
 source=("$pkgname-$pkgver.tar.gz")
 sha256sums=('REPLACE_WITH_SOURCE_SHA256')
 
 build() {
     cmake -S "$pkgname-$pkgver" -B build -G 'Unix Makefiles' \
-        -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=ON
+        -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=ON \
+        -DNAK_REQUIRE_TRANSLATIONS=ON
     cmake --build build
 }
 

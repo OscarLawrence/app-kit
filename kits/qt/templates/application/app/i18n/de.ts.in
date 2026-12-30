@@ -19,5 +19,6 @@
     <message><source>Active</source><translation>Aktiv</translation></message>
     <message><source>Inactive</source><translation>Inaktiv</translation></message>
     <message><source>Toggle</source><translation>Umschalten</translation></message>
+    <message><source>Unexpected positional arguments.</source><translation>Unerwartete Argumente.</translation></message>
 </context>
 </TS>

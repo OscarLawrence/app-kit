@@ -6,6 +6,9 @@ use gpui::{
 #[allow(dead_code)]
 mod appearance;
 
+/// The name shown to people.
+const APP_NAME: &str = "@STRING_NAME@";
+
 struct Starter;
 
 impl Render for Starter {
@@ -18,7 +21,7 @@ impl Render for Starter {
             .justify_center()
             .bg(palette.background)
             .text_color(palette.text)
-            .child(env!("CARGO_PKG_NAME"))
+            .child(APP_NAME)
     }
 }
 
@@ -36,7 +39,7 @@ fn main() {
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: Some(TitlebarOptions {
-                    title: Some(env!("CARGO_PKG_NAME").into()),
+                    title: Some(APP_NAME.into()),
                     ..Default::default()
                 }),
                 app_id: Some(env!("CARGO_PKG_NAME").into()),
@@ -53,7 +56,7 @@ fn main() {
         cx.spawn(async move |cx| match opening.await {
             Ok(_) => cx.update(|cx| cx.activate(true)),
             Err(error) => {
-                eprintln!("Could not open Starter: {error:#}");
+                eprintln!("Could not open {APP_NAME}: {error:#}");
                 cx.update(|cx| cx.quit());
             }
         })

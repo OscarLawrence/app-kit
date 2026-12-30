@@ -11,7 +11,9 @@ and view with the application's actual behavior.
 ## Build and run
 
 Use CMake 3.25+, a C++20 compiler, Qt 6.12.1 (Quick, Quick Controls, SVG including
-its image plugin, and Qt Test for tests), and Ninja or GNU Make. Point
+its image plugin, and Qt Test for tests), and Ninja or GNU Make. Qt's
+LinguistTools (Arch: `qt6-tools`) build the translations: development builds
+work without them in English only, and the `package` preset fails. Point
 `CMAKE_PREFIX_PATH` at your SDK in an ignored `CMakeUserPresets.json` if Qt is
 not on CMake's default search path. With the SDK installed, configure and build
 can run offline and do not require a separate App Kit for Qt checkout.

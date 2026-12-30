@@ -22,7 +22,7 @@
       "name": "package",
       "displayName": "Release package (Ninja)",
       "inherits": "dev",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "NAK_REQUIRE_TRANSLATIONS": "ON" }
     }
   ],
   "buildPresets": [
