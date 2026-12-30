@@ -147,4 +147,5 @@ class AppInstall extends HTMLElement {
   };
 }
 
-customElements.define("app-install", AppInstall);
+// A page can load a second copy, for example one that a build tool added.
+if (!customElements.get("app-install")) customElements.define("app-install", AppInstall);

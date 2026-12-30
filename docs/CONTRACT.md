@@ -18,6 +18,8 @@ A kit is free in its technology and bound by this contract. Something belongs he
   offers the shared `<app-install>` component, which uses the browser prompt when available and
   gives manual instructions otherwise. The component ships with the generated app and can be
   placed elsewhere in its UI.
+- The service worker of a web export installs a version only when every file matches the digests from its build.
+  The person decides when to switch to it.
 
 ## The generated app
 

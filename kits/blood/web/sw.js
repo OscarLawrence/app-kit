@@ -1,13 +1,16 @@
 import { cacheName, completeMark, versions } from './versions.js'
 
 const BUILD = '__BUILD__'
+// Each file with the digest of its content in this build.
 const FILES = __FILES__
 const { scope } = self.registration
 const own = cacheName(scope, BUILD)
 
 async function install() {
   const cache = await caches.open(own)
-  await cache.addAll(FILES.map(file => new Request(new URL(file, scope), { cache: 'reload' })))
+  // A file from another build fails the check, so a half-finished deployment is never installed.
+  await cache.addAll(FILES.map(([file, integrity]) =>
+    new Request(new URL(file, scope), { cache: 'reload', integrity })))
   await cache.put(completeMark(scope), new Response())
   const [used] = await versions(scope)
   const outdated = (await caches.keys()).filter(name =>

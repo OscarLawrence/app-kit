@@ -17,6 +17,8 @@ export type Site = {
   /** Address of the app, in a folder, as on many simple hosts. */
   url: string;
   publish: (version: "v1" | "v2") => void;
+  /** Serves one file from another version, as in the middle of a deployment. */
+  mix: (file: string, version: "v1" | "v2") => void;
   /** Stops the server. Nothing can be loaded from the network after that. */
   stop: () => Promise<void>;
 };
@@ -25,11 +27,12 @@ export const test = base.extend<{ site: Site; problems: string[] }>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a pattern here.
   site: async ({}, use) => {
     let folder = ".e2e/v1";
+    const mixed = new Map<string, string>();
     const server = createServer(async (request, response) => {
       const { pathname } = new URL(request.url ?? "/", "http://localhost");
       const file = pathname.replace(/^\/app\//, "") || "index.html";
       try {
-        const body = await readFile(join(folder, file));
+        const body = await readFile(join(mixed.get(file) ?? folder, file));
         response.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "" }).end(body);
       } catch {
         response.writeHead(404).end();
@@ -44,6 +47,10 @@ export const test = base.extend<{ site: Site; problems: string[] }>({
       url: `http://localhost:${(server.address() as AddressInfo).port}/app/`,
       publish: (version) => {
         folder = `.e2e/${version}`;
+        mixed.clear();
+      },
+      mix: (file, version) => {
+        mixed.set(file, `.e2e/${version}`);
       },
       stop,
     });

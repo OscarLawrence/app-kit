@@ -75,3 +75,32 @@ test("withdrawing a new version withdraws the offer", async ({ page, context, si
   await expectVersion(next, "1.0.0");
   await expect(update(next)).toBeHidden();
 });
+
+test("a half-finished deployment is not installed", async ({ page, site, problems }) => {
+  await visit(page, site.url);
+  site.publish("v2");
+  site.mix("index.html", "v1");
+  const state = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    return new Promise((resolve) => {
+      registration.addEventListener(
+        "updatefound",
+        () => {
+          const worker = registration.installing;
+          worker?.addEventListener("statechange", () => resolve(worker.state));
+        },
+        { once: true },
+      );
+      registration.update().catch(() => {});
+    });
+  });
+  expect(state).toBe("redundant");
+  await expect(update(page)).toBeHidden();
+  // Chromium reports the failed check, which is the point of this test.
+  expect(problems.filter((problem) => !/integrity|digest/i.test(problem))).toEqual([]);
+  problems.length = 0;
+
+  site.publish("v2");
+  await comeBack(page);
+  await expect(update(page)).toBeVisible();
+});

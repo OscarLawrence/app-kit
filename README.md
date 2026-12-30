@@ -66,6 +66,10 @@ The PWA and Blood kits each ship a copy of the same install component so their g
 self-contained. Keep `kits/pwa/src/kit/install-button.js` and `kits/blood/web/js/install-button.js`
 in sync when changing it.
 
+For a site that wasn't made from a kit, [PWA Setup](https://github.com/OscarLawrence/pwa-setup) adds a manifest, icons,
+the same install component and an offline worker to a finished static build. Don't run it on an app from a kit, which has
+all of that and asks before it updates.
+
 The kits had their own repositories until December 2026. Their history is part of this one, with the same commit
 hashes. Paths in those older commits are relative to the kit. Tags of a kit start with its name, such as `qt-v0.2.0`.
 

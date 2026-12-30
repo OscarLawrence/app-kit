@@ -59,6 +59,9 @@ Browsers allow installing and service workers only over HTTPS or on `localhost`.
 For everyday use, put the content of `dist/` on any static host with HTTPS. A subfolder works, too. Moving to
 another address means starting with empty data, so save a backup before and load it there.
 
+Deploy the files unchanged and all together. The service worker compares each one with the build and installs a version
+only when everything matches, so turn off host features that rewrite HTML or inject scripts.
+
 ## Start an app from it
 
 From the root of the App Kit repository, or use its CLI:

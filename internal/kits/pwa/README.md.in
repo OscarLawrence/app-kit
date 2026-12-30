@@ -42,3 +42,5 @@ The reusable `<app-install>` web component is registered by importing
 - Moving to another address means starting with empty data. Save a backup before and load it there.
 
 To publish, put the content of `dist/` on any static host with HTTPS. A subfolder works, too.
+Deploy the files unchanged and all together. The service worker compares each one with the build and installs a version
+only when everything matches, so turn off host features that rewrite HTML or inject scripts.

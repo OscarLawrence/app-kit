@@ -2,14 +2,18 @@ import { cacheName, completeMark, versions } from "./versions.ts";
 
 declare const self: ServiceWorkerGlobalScope;
 declare const BUILD: string;
-declare const FILES: string[];
+/** Each file with the digest of its content in this build. */
+declare const FILES: [file: string, integrity: string][];
 
 const { scope } = self.registration;
 const own = cacheName(scope, BUILD);
 
 async function install() {
   const cache = await caches.open(own);
-  await cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" })));
+  // A file from another build fails the check, so a half-finished deployment is never installed.
+  await cache.addAll(
+    FILES.map(([file, integrity]) => new Request(file, { cache: "reload", integrity })),
+  );
   await cache.put(completeMark(scope), new Response());
   // Anything between the version in use and this one is outdated or incomplete.
   const [used] = await versions(scope);

@@ -29,7 +29,7 @@ const contentSecurityPolicy = (): Plugin => ({
   ],
 });
 
-/** Builds sw.js last, with the list of all built files and a version derived from their content. */
+/** Builds sw.js last, with the digests of all built files and a version derived from their content. */
 const serviceWorker = (): Plugin => ({
   name: "service-worker",
   apply: "build",
@@ -43,15 +43,20 @@ const serviceWorker = (): Plugin => ({
         .filter((file) => file !== "sw.js")
         .sort();
       const hash = createHash("sha256");
-      for (const file of files) hash.update(file).update(readFileSync(join(dir, file)));
+      const entries = files.map((file) => {
+        const content = readFileSync(join(dir, file));
+        hash.update(file).update(content);
+        const integrity = `sha256-${createHash("sha256").update(content).digest("base64")}`;
+        // Many hosts redirect index.html to its folder, and a redirected page can't be served offline.
+        return [file === "index.html" ? "./" : file, integrity];
+      });
       await build({
         configFile: false,
         logLevel: "warn",
         publicDir: false,
         define: {
           BUILD: JSON.stringify(hash.digest("hex").slice(0, 16)),
-          // Many hosts redirect index.html to its folder, and a redirected page can't be served offline.
-          FILES: JSON.stringify(files.map((file) => (file === "index.html" ? "./" : file))),
+          FILES: JSON.stringify(entries),
         },
         build: {
           outDir: dir,

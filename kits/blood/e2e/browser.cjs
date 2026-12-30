@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict')
+const { createHash } = require('node:crypto')
 const { createServer } = require('node:http')
 const { readFile } = require('node:fs/promises')
 const { resolve, extname, sep } = require('node:path')
@@ -53,6 +54,16 @@ async function run(t, directory = dist) {
   }
 }
 
+// Change the page title the way a new build would, including its digests in the worker.
+async function retitle(file, data, suffix) {
+  const change = html => html.toString().replace('</title>', ` ${suffix}</title>`)
+  if (file.endsWith('/index.html')) return change(data)
+  if (!file.endsWith('/sw.js')) return data
+  const digest = bytes => `sha256-${createHash('sha256').update(bytes).digest('base64')}`
+  const html = await readFile(resolve(dist, 'index.html'))
+  return data.toString().replaceAll(digest(html), digest(change(html)))
+}
+
 async function worker(page) {
   await page.waitForFunction(() =>
     navigator.serviceWorker.controller?.scriptURL === new URL('./sw.js', location.href).href)
@@ -87,11 +98,10 @@ test('updated shell is available after consent', { timeout: 20000 }, async t => 
   const app = await run(t)
   const page = await app.page()
   await worker(page)
-  app.intercept((file, data) => {
-    if (file.endsWith('/index.html')) return data.toString().replace('</title>', ' updated</title>')
-    if (file.endsWith('/sw.js')) return data.toString().replace(/const BUILD = '[a-f0-9]+'/,
-      `const BUILD = '${'e'.repeat(64)}'`)
-    return data
+  app.intercept(async (file, data) => {
+    const next = await retitle(file, data, 'updated')
+    return file.endsWith('/sw.js') ? next.toString().replace(/const BUILD = '[a-f0-9]+'/,
+      `const BUILD = '${'e'.repeat(64)}'`) : next
   })
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update().then(() => true))
   await page.waitForFunction(async () => {
@@ -105,14 +115,39 @@ test('updated shell is available after consent', { timeout: 20000 }, async t => 
   await page.waitForFunction(() => document.title.endsWith(' updated'))
 })
 
+test('a half-finished deployment is not installed', async t => {
+  const app = await run(t)
+  const page = await app.page()
+  await worker(page)
+  app.intercept((file, data) => {
+    if (file.endsWith('/index.html')) return data.toString().replace('</title>', ' mixed</title>')
+    if (file.endsWith('/sw.js')) return data.toString().replace(/const BUILD = '[a-f0-9]+'/,
+      `const BUILD = '${'f'.repeat(64)}'`)
+    return data
+  })
+  const state = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    return new Promise(done => {
+      registration.addEventListener('updatefound', () => {
+        const next = registration.installing
+        next.addEventListener('statechange', () => done(next.state))
+      }, { once: true })
+      registration.update().catch(() => {})
+    })
+  })
+  assert.equal(state, 'redundant')
+  await page.reload()
+  assert.doesNotMatch(await page.title(), / mixed$/)
+  assert.equal(await page.getByRole('button', { name: 'Update now' }).count(), 0)
+})
+
 test('a nested copy has its own shell cache and checklist', async t => {
   const app = await run(t)
   const root = await app.page()
   await worker(root)
   await root.getByRole('switch', { name: 'Write the notes' }).press('Space')
   await root.getByRole('switch', { name: 'Write the notes', checked: true }).waitFor()
-  app.intercept((file, data, pathname) => file.endsWith('/index.html') && pathname.startsWith('/copy/')
-    ? data.toString().replace('</title>', ' copy</title>') : data)
+  app.intercept((file, data, pathname) => pathname.startsWith('/copy/') ? retitle(file, data, 'copy') : data)
   const copy = await app.page('copy/')
   assert.match(await copy.title(), / copy$/)
   await worker(copy)

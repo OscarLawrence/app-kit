@@ -14,6 +14,8 @@ The newest version here is the current one: CI releases it once it is on `main` 
 ### Changed
 
 - The kits moved from their own repositories into `kits/`.
+- New PWA and Blood web apps check every downloaded file against the build, so a half-finished deployment is never
+  installed. Hosts must serve the files unchanged.
 - New Blood apps save the checklist locally, offer offline updates with consent, follow web system appearance,
   and include backups, German labels, a browser wake lock, and unit and browser tests.
 

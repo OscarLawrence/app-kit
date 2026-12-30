@@ -82,6 +82,9 @@ English and German and follows the preferred supported language.
 `src/kit/`, the entry points, `web/js/`, `web/sw.js`, `web/ui.wgsl`, build scripts, and packaging
 belong to the kit. The build hashes and precaches the deployed web files automatically.
 
+Deploy the files unchanged and all together. The service worker compares each one with the build and installs a version
+only when everything matches, so turn off host features that rewrite HTML or inject scripts.
+
 ## Verify
 
 ```sh
