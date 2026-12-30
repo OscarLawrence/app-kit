@@ -1,15 +1,17 @@
 {
-  "archive_sha256": "4648ac59c850e831da3c84ef65d4931007a90777a459c641f9cbca969c0d752a",
-  "commit": "b2dae69f10e69c32393b834eb15b18715f1a5c67",
+  "archive_sha256": "19a90d87dcfa57b4c7ac6419358ec73009c6a2f3aa7071b00883a29271a0ac26",
+  "commit": "219eac8859b98490aea8f81f9b4adaf45ae7f1fb",
   "files": {
     "LICENSE": "e4f89352606a47b3eed79ac1454e8a79dfca36ae8dba2639db4e78672829e217",
-    "kit/CMakeLists.txt": "b286e8d215b65c2e0ba9f531d0313c8c0cfea46f4cbe0a9e33aa877f83e34283",
+    "kit/CMakeLists.txt": "72a76b07fb3eac6a4bbee5118b06021a03416009b98d0d2e25c20cc21260ac51",
     "kit/core/application.cpp": "ae9dd2c041c642bbc2be2cbb94e4ce81a8e562809af60d34061fa61b48a44524",
     "kit/core/application.h": "5abd3d6ff4313b7167c6c3c37bf586b6dff9fb04ae808e5e472ab187d897fcf9",
     "kit/core/document_io.cpp": "05960a384d6de302c71eb7ab97bcf7ef5872c237f74f9f949c539d0de3eb100b",
     "kit/core/document_io.h": "1ff77745393517e973f8edbf023a3078ee8ffad1afb37092b73e539d2b897d45",
     "kit/core/preferences.cpp": "56131ac59f90fe9c09b74b12cbc3447c69d31341d9fcb31047881f7a8a44018b",
     "kit/core/preferences.h": "0ebe0c2fef9ce90dc8b11b0c72353e484622ca15476c7871e29adb13d8a5278e",
+    "kit/core/store.cpp": "aa3535d4ce03cc861dd61cb69051d6cee77406deef782ce19a5d6bbabea28117",
+    "kit/core/store.h": "fab5d98c1ad5487c9d1464850b90668a8027ab732d08ce8c6d0e1578e7431f69",
     "kit/platform/android/java/dev/nativeappkit/kit/NotificationReceiver.java": "c3e46b29ddf8c022822c4c765077100def7f40a78f1efd14a020157689d3cdd6",
     "kit/platform/android/java/dev/nativeappkit/kit/Notifications.java": "7544ea7b79e1bc0147dc833f7f28558f6e72c0885e425b09303a28732043b095",
     "kit/platform/desktop.cpp": "8d34eee3832eb867e36367f889102ae7994820669d71ae16c94e0db97aafc85f",
@@ -37,5 +39,5 @@
     "kit/qml/ui_language.h": "4a0f0c7c297fea60c2ac9321c72cf38569443a41eaff5fa2f9f70de48a674918"
   },
   "format": 1,
-  "version": "0.1.0-git.b2dae69"
+  "version": "0.1.0-git.219eac8"
 }
