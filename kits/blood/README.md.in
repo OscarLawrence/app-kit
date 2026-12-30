@@ -23,9 +23,12 @@ bash scripts/build-web.sh
 python3 -m http.server 8080 --directory dist
 ```
 
-Open http://localhost:8080 in a browser. The browser menu can install the app. To test the installed app or
-offline mode, serve `dist/` over HTTPS or on localhost. Put `dist/` on any static host to publish it. A subfolder
-works too.
+Open http://localhost:8080 and choose **Install app** above the checklist. Confirm in the browser prompt
+or follow the steps shown for your browser. Publish `dist/` on a static HTTPS host. A subfolder works too.
+
+The install button is the reusable `<app-install></app-install>` element from
+`web/js/install-button.js`. Load that module once and place the element in the
+web shell wherever the install action belongs.
 
 ## Build and run the native app (optional)
 

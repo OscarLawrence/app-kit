@@ -21,6 +21,7 @@ async function expectGoodLayout(page: Page) {
       const width = document.documentElement.clientWidth;
       const problems = [];
       for (const element of document.querySelectorAll("body *")) {
+        if (!element.getClientRects().length) continue;
         const box = element.getBoundingClientRect();
         if (box.right > width + 0.5 || box.left < -0.5)
           problems.push(`Too wide: ${element.outerHTML}`);
@@ -99,6 +100,7 @@ test("works with the keyboard alone, with visible focus", async ({ page, site })
     await expect(button).toHaveCSS("outline-width", "3px");
   };
   await focus("Settings");
+  await focus("Install app");
   await focus("Add note");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "Note" })).toBeFocused();
@@ -107,6 +109,7 @@ test("works with the keyboard alone, with visible focus", async ({ page, site })
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Notes" })).toBeFocused();
   await focus("Settings");
+  await focus("Install app");
   await focus("Edit: Typed");
   await focus("Delete: Typed");
   await page.keyboard.press("Enter");
@@ -117,7 +120,6 @@ test("works with the keyboard alone, with visible focus", async ({ page, site })
   await page.keyboard.press("Space");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeFocused();
   await focus("Back");
-  await focus("Install app");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("checkbox", { name: "Keep the screen on" })).toBeFocused();
   await page.keyboard.press("Space");
@@ -131,6 +133,7 @@ test("screen readers get names, roles and structure", async ({ page, site }) => 
     - banner:
       - heading "Notes" [level=1]
       - button "Settings"
+      - button "Install app"
     - main:
       - list:
         - listitem:
@@ -145,8 +148,6 @@ test("screen readers get names, roles and structure", async ({ page, site }) => 
       - heading "Settings" [level=1]
       - button "Back"
     - main:
-      - heading "Install app" [level=2]
-      - button "Install app"
       - heading "Screen" [level=2]
       - checkbox "Keep the screen on"
       - heading "Backup" [level=2]

@@ -10,6 +10,7 @@ and fills in its identity.
 - `src/web.blood` and `src/desktop.blood` connect the same view to each host.
 - `web/js/bridge.js` handles browser services. The other host files build on Blood's browser host.
   `web/sw.js` serves the complete version in use until the person accepts a downloaded update.
+- The web shell uses `<app-install>`, the same install component as the PWA kit.
 - `e2e/` contains the Chromium tests. `README.md.in` is the generated app README.
 
 ## Verify

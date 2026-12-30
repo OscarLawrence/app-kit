@@ -1,6 +1,7 @@
 import { render } from "preact";
 import { openDatabase } from "../kit/database.ts";
 import { language, t } from "../kit/language.ts";
+import "../kit/install-button.js";
 import "../kit/tokens.css";
 import "../kit/base.css";
 import "./app.css";

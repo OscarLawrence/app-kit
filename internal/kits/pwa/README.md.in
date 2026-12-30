@@ -13,6 +13,15 @@ npx playwright install --no-shell chromium    # Once, for the browser tests
 npm run test:browser                          # Production build in Chromium, and new images in screenshots/
 ```
 
+## Install the app
+
+Open the app on HTTPS or localhost and choose **Install app** on the main screen.
+Confirm in the browser prompt or follow the steps shown for your browser.
+
+The reusable `<app-install>` web component is registered by importing
+`src/kit/install-button.js` once in the entry point. In Preact, render
+`h("app-install", null)` wherever the install button belongs.
+
 ## Make it yours
 
 1. Replace the notes example in `src/app` and its tests with your data, checks, screens and German texts.

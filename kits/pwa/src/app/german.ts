@@ -16,18 +16,6 @@ export const GERMAN = {
   Close: "Schließen",
   Back: "Zurück",
   Settings: "Einstellungen",
-  "Install app": "App installieren",
-  "The app is installed.": "Die App ist installiert.",
-  "Follow any remaining steps in your browser.":
-    "Führe gegebenenfalls die restlichen Schritte im Browser aus.",
-  "Open the browser’s Share menu and choose Add to Home Screen. If you see Open as Web App, turn it on, then tap Add. If the option is missing, open this page in Safari.":
-    "Öffne im Browser das Teilen-Menü und wähle „Zum Home-Bildschirm“. Falls „Als Web-App öffnen“ angezeigt wird, schalte es ein. Tippe dann auf „Hinzufügen“. Fehlt die Option, öffne diese Seite in Safari.",
-  "Open the browser menu and choose Install app or Add to Home screen. If offered a choice, tap Install. If the option is missing, try opening this page in Chrome.":
-    "Öffne das Browsermenü und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“. Wenn du die Wahl hast, tippe auf „Installieren“. Fehlt die Option, öffne diese Seite in Chrome.",
-  "In Safari on macOS Sonoma or later, choose File, then Add to Dock. If that option is missing, try opening this page in Chrome or Edge.":
-    "Wähle in Safari ab macOS Sonoma „Ablage“ und dann „Zum Dock hinzufügen“. Fehlt die Option, öffne diese Seite in Chrome oder Edge.",
-  "Look for an install icon in the address bar or an Install app option in the browser menu. If neither appears, try Chrome or Edge. You can also keep using the app in this tab.":
-    "Suche in der Adressleiste nach einem Installationssymbol oder im Browsermenü nach „App installieren“. Fehlt beides, versuche es mit Chrome oder Edge. Du kannst die App auch in diesem Tab weiter nutzen.",
   Screen: "Bildschirm",
   "Keep the screen on": "Bildschirm anlassen",
   "This device doesn't support keeping the screen on.":

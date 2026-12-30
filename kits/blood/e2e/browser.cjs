@@ -6,7 +6,10 @@ const { test } = require('node:test')
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 
 const dist = resolve(__dirname, '../dist')
-const mime = { '.js': 'text/javascript', '.html': 'text/html', '.wasm': 'application/wasm' }
+const mime = {
+  '.js': 'text/javascript', '.html': 'text/html', '.wasm': 'application/wasm',
+  '.webmanifest': 'application/manifest+json', '.png': 'image/png',
+}
 
 async function run(t, directory = dist) {
   let serve = async (file, data) => data
@@ -54,6 +57,31 @@ async function worker(page) {
   await page.waitForFunction(() =>
     navigator.serviceWorker.controller?.scriptURL === new URL('./sw.js', location.href).href)
 }
+
+test('web export offers installation and includes the component offline', async t => {
+  const app = await run(t)
+  await app.context.addInitScript(() => {
+    window.addEventListener('beforeinstallprompt', event => event.stopImmediatePropagation())
+  })
+  const page = await app.page()
+  await worker(page)
+  const session = await app.context.newCDPSession(page)
+  const { errors } = await session.send('Page.getAppManifest')
+  assert.deepEqual(errors, [])
+  const { installabilityErrors } = await session.send('Page.getInstallabilityErrors')
+  assert.deepEqual(installabilityErrors.filter(({ errorId }) => errorId !== 'in-incognito'), [])
+  const install = page.getByRole('button', { name: 'Install app' })
+  await install.click()
+  const guide = page.getByRole('dialog', { name: 'Install app' })
+  await guide.getByText(/install icon in the address bar/).waitFor()
+  await page.keyboard.press('Escape')
+  await guide.waitFor({ state: 'hidden' })
+  await app.context.setOffline(true)
+  await page.reload()
+  await install.waitFor()
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
+  await install.waitFor({ state: 'hidden' })
+})
 
 test('updated shell is available after consent', { timeout: 20000 }, async t => {
   const app = await run(t)
@@ -201,7 +229,12 @@ test('system theme switches while the checklist is open', async t => {
   await page.setViewportSize({ width: 1200, height: 800 })
   await page.waitForFunction(() => document.querySelector('#back').width === 1200)
   if (screenshots) await page.screenshot({ path: resolve(screenshots, 'wide-dark.png') })
-  assert.equal(await page.locator('#surface').evaluate(el => el.clientHeight), 800)
+  const layout = await page.locator('#surface').evaluate(el => {
+    const { top, bottom } = el.getBoundingClientRect()
+    return { top, bottom, installBottom: document.querySelector('app-install').getBoundingClientRect().bottom }
+  })
+  assert.equal(layout.top, layout.installBottom)
+  assert.equal(layout.bottom, 800)
 })
 
 test('German follows browser preferences and sets the page language', async t => {

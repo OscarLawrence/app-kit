@@ -14,6 +14,10 @@ A kit is free in its technology and bound by this contract. Something belongs he
 - A kit that can show another name to people accepts `--display-name`. The default is made from the slug.
 - Exit status 2 means the command was called wrongly, 1 means it failed.
 - A generated app builds and runs without this CLI and without this repository.
+- Every web export is an installable PWA with a manifest, icons, and offline shell. Its default screen
+  offers the shared `<app-install>` component, which uses the browser prompt when available and
+  gives manual instructions otherwise. The component ships with the generated app and can be
+  placed elsewhere in its UI.
 
 ## The generated app
 

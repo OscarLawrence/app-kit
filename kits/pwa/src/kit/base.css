@@ -120,6 +120,15 @@ dialog {
   color: var(--foreground);
 }
 
+app-install dialog ol {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+
+app-install dialog li + li {
+  margin-block-start: var(--space-2);
+}
+
 dialog::backdrop {
   background: rgb(0 0 0 / 60%);
 }

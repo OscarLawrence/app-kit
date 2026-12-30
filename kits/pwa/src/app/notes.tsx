@@ -1,3 +1,4 @@
+import { h } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { formatDate, t } from "../kit/language.ts";
 import type { Note } from "./data.ts";
@@ -16,9 +17,12 @@ export function NoteList({ notes, onAdd, onEdit, onDelete, onSettings }: ListPro
     <>
       <header>
         <Heading>{t("Notes")}</Heading>
-        <button type="button" onClick={onSettings}>
-          {t("Settings")}
-        </button>
+        <div class="actions">
+          <button type="button" onClick={onSettings}>
+            {t("Settings")}
+          </button>
+          {h("app-install", null)}
+        </div>
       </header>
       <main>
         {notes.length === 0 && <p class="muted">{t("No notes yet.")}</p>}

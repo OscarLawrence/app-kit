@@ -1,7 +1,8 @@
 # App Kit
 
 One command line for several app kits. Each kit uses its own technology. They share the workflow and the principles
-in [docs/CONTRACT.md](docs/CONTRACT.md).
+in [docs/CONTRACT.md](docs/CONTRACT.md). Web exports are offline-capable PWAs and include a reusable
+**Install app** button on the default screen.
 
 | Kit     | Makes                                                  | Directory                |
 | ------- | ------------------------------------------------------ | ------------------------ |
@@ -60,6 +61,10 @@ commit must stay in the history, so merge branches that contain a new snapshot w
 
 Apps from the Qt kit also carry a pinned copy of its toolkit. After a change to `kits/qt/kit/`, refresh that copy with
 `cmd/pack-qt-toolkit` and commit it before running `pack-kit`.
+
+The PWA and Blood kits each ship a copy of the same install component so their generated apps are
+self-contained. Keep `kits/pwa/src/kit/install-button.js` and `kits/blood/web/js/install-button.js`
+in sync when changing it.
 
 The kits had their own repositories until December 2026. Their history is part of this one, with the same commit
 hashes. Paths in those older commits are relative to the kit. Tags of a kit start with its name, such as `qt-v0.2.0`.
