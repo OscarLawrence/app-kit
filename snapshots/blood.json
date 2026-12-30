@@ -1,9 +1,9 @@
 {
   "format": 1,
   "kit": "blood",
-  "version": "21cbc7f",
-  "commit": "21cbc7fe140d28d66f00744b27b1be6a9d53fedd",
-  "archive_sha256": "1d1a447909bffbefbeddef00c501c34fbbb598575925cb1fccc3a4dbb4d6650c",
+  "version": "97e0d64",
+  "commit": "97e0d644eb803fc5bd17dc0edc8cd42981951728",
+  "archive_sha256": "50243a47a539077447e043d87fcc1d16fbe1adc59662e5be4d50cd25018f569a",
   "files": {
     ".gitignore": "68ef774eb95794f0584d611f5466f0e424030394e05cb3d4649a88f6b7d8d0bb",
     "AGENTS.md": "f0ac0b305e8b4b2725ee53fc56282b0d2586b47e0d4e14b09083a040c7574d54",
@@ -14,7 +14,7 @@
     "e2e/package.json": "3cc14d42b012fcd97bfb2619987e1351dbbf1541b226642b2ef65e7198ec368a",
     "package.blood": "87654720b350c66f67e03f64746168a0fb1f9382bcf96deeb403ce20cd87c001",
     "package.lock": "57a4f6115afe3edcac0d66fbdf506075618afba55da0874ed523e4d7752f82f8",
-    "packaging/arch/PKGBUILD": "2f91d48ef749fdd5ce097ab646ba41363d87444bf1248ee0f1cbfb64530999d5",
+    "packaging/arch/PKGBUILD": "ba92e133758ef046a847ec982ab488df0a80bff0a71fe82ead6bc4adba57f259",
     "packaging/arch/blood-app-kit.desktop": "a3771d37f33f6856066400ef3a7f752b1fd1ab07e4c552d04c579b39e117cfd7",
     "scripts/build-native.sh": "3d936c2080e1147e42b2606f9c6150875e5356939ada17746687a661616bb938",
     "scripts/build-web.sh": "6e2fcf6ec82fbb8a7b28a86de5899a3682ae1e2b4f8cb9e2e04ed4339243eada",

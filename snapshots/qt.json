@@ -1,9 +1,9 @@
 {
   "format": 1,
   "kit": "qt",
-  "version": "v0.2.0-8-g740029b",
-  "commit": "740029b0d14c4902d95391ff9607528ab4044218",
-  "archive_sha256": "b984942d46bed9d37cc4a8a63bc13fc946e53f761b2a6a59e196b332e34ee8ba",
+  "version": "v0.2.0-54-g97e0d64",
+  "commit": "97e0d644eb803fc5bd17dc0edc8cd42981951728",
+  "archive_sha256": "287777ad1e8265dc9395c5a99107e530ce5861450110cf888edf3e3bc95f0085",
   "files": {
     ".github/workflows/build.yml": "3afe9c1f93ab4bea492f67f48de046ec63d169a49ecadb2570d32ce1446b2891",
     "LICENSE": "e4f89352606a47b3eed79ac1454e8a79dfca36ae8dba2639db4e78672829e217",
@@ -34,7 +34,7 @@
     "templates/application/licensing/REPLACING-QT.md": "b7a5f9a4bb303a1b4a9ec42ed0d99d96c0c2b7bb0c780b1286e2c0ece3ee7a8b",
     "templates/application/licensing/build-info.json.in": "2318069b8de79b5037ff83134dfb8d6b1efaf2fe79ad2dfd7f7d63892c5c3542",
     "templates/application/licensing/licensing.json.in": "5d8113f960f9c9d5387e52ccec164616b8cf9e818bc783a825545f5eefe516f0",
-    "templates/application/packaging/arch/PKGBUILD.in": "30a0358266ab5a1fafd3f090108c210e67df711929bdce23fbc583c6b14fb3c7",
+    "templates/application/packaging/arch/PKGBUILD.in": "ad351a4b2d04b2b414ac28e96abe258b11ade2ec8665b1a15edb29a6d61154e6",
     "templates/application/packaging/check.cmake.in": "606f5838e31996519642dceb7e39f6c6c4009540b1aa4f1b0a1b7923e31ba084",
     "templates/application/packaging/licenses.cmake": "c5d375aa06841ff2a5ee64578d3a92a131808ceed5ad5cc51c5195a9bd40b2c0",
     "templates/application/packaging/macos/Info.plist.in": "539c000280a81c5b630d693e00a1fe48c612c3170105017e087710115c3ae32a",

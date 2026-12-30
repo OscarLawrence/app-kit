@@ -1,16 +1,16 @@
 {
   "format": 1,
   "kit": "gpui",
-  "version": "4b579b6",
-  "commit": "4b579b646b1712392d44948c333a8d2603092ceb",
-  "archive_sha256": "926e0ef61e4de0c9165bd830ec7adb185067db09ed9e595c89998aa935dc8933",
+  "version": "97e0d64",
+  "commit": "97e0d644eb803fc5bd17dc0edc8cd42981951728",
+  "archive_sha256": "f39ea0966032e8fe5beb57668b5c1b349e97ab089063ccf619fbd2994c936552",
   "files": {
     "Cargo.lock": "d89de4b9775e9b07febd56273a83393fbf0fc0377ef0eeb30b5795764451758b",
     "LICENSE": "e4f89352606a47b3eed79ac1454e8a79dfca36ae8dba2639db4e78672829e217",
     "kit/appearance.rs": "c02650b223e5a6b4fd8c2b33ec918f35ba5391fa4faed1844f2702d91db178cf",
     "templates/application/Cargo.toml.in": "3dbcb36f535a980d135621c6e3773eca379610faed0a6d31862aa4d0f79294e0",
     "templates/application/README.md.in": "d0152814aaac87f20774314884960a2bb7e969ddad8c766ca4ec34e1665fba73",
-    "templates/application/packaging/arch/PKGBUILD.in": "8681a585eaf8b43d64cd2310328f51ef35f12ba9ced2653a4659754ebae99edd",
+    "templates/application/packaging/arch/PKGBUILD.in": "2e128351f307ac56741a5623dc55e383b4a1baef2dac15bdae46f723cc07cb8d",
     "templates/application/packaging/arch/application.desktop.in": "12f56051821589e04c203cf5dcc5d7f488b1018d75a0b2845a91e0094fa2ab83",
     "templates/application/src/main.rs": "642c9d9eecae95d01f465e27cf3e063ff7879ea74e56013a4f497f03c9c9d438"
   }
