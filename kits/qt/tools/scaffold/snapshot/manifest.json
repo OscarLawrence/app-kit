@@ -1,6 +1,6 @@
 {
-  "archive_sha256": "19a90d87dcfa57b4c7ac6419358ec73009c6a2f3aa7071b00883a29271a0ac26",
-  "commit": "219eac8859b98490aea8f81f9b4adaf45ae7f1fb",
+  "archive_sha256": "291c4fa4f503b21f5950d03bbce00041f9b97f38c95c24db4ec75b6a529aca83",
+  "commit": "b5c944304457bd86faf9f7e1e327f25bf29d35db",
   "files": {
     "LICENSE": "e4f89352606a47b3eed79ac1454e8a79dfca36ae8dba2639db4e78672829e217",
     "kit/CMakeLists.txt": "72a76b07fb3eac6a4bbee5118b06021a03416009b98d0d2e25c20cc21260ac51",
@@ -25,9 +25,15 @@
     "kit/platform/system_ui.cpp": "941c4ca607acaf549b42ddd5075d13e073481bb0e0d29472ac5a424ba4b9b483",
     "kit/platform/system_ui.h": "4aecb92211dfce93145e2a53ba10a40b127d7cf4a848be23aba5cd1a0fb09134",
     "kit/platform/system_ui_ios.mm": "933f6dafbe078499c8071b899e0d957121e6bac6418df04587c6b0d98b4bd14d",
-    "kit/qml/AdaptivePage.qml": "959561f80af4d9f6f5259fc94e2f30d907d3d82f677bc4029de895f914425362",
+    "kit/qml/ActionButton.qml": "f13b052b15d3763579b260bb6e677e0490bdb1664b13e38eb6407e0df03e1cd9",
+    "kit/qml/AdaptivePage.qml": "84ff3e268946a4cdc1323957f862005940928c396515adc322030ec0f9f32e30",
     "kit/qml/AdaptivePanes.qml": "4fccab7e09b56965d040dcf58e8dbb27dbcfa06bae60a19a1661d3273ca08f60",
-    "kit/qml/CMakeLists.txt": "75c2a78f7f71d6e67ad5e040b8eb2dd05f35283f236572723c43bce64f471d85",
+    "kit/qml/CMakeLists.txt": "d3cf91f856adc1ffbfae5840e161016fa164a5c872a1d0657f831e465b798a8f",
+    "kit/qml/Card.qml": "e0549e9da3751024fcaf01d24a46354ad956fe7e4c1e6ebe7539a1efe9c479d1",
+    "kit/qml/ConfirmDialog.qml": "1853ecfe45382e373514e572c3432ce5fef4aff9f17a56754b370b09e87eb418",
+    "kit/qml/FocusRing.qml": "42fec39f40a7c58ec6aadf9c8741dd07540d57fa21854b4f7a9c399394e5bb05",
+    "kit/qml/Notice.qml": "07e4c87eb506e3fbdf39ac0b4f9cc145da0d87ba9807d7e18140cf4865579d1f",
+    "kit/qml/TextInputField.qml": "1c9fbd2b0ce9ac9aebc807892c4d4eabba5a0fcd03a86fc591b87c051c40e3ed",
     "kit/qml/ThemedWindow.qml": "177b594e23acba5c77a3311af45e632654573d947faffc951c2dc7d93117d98c",
     "kit/qml/capture.cpp": "bd09f8dcfb2cfd270c9a223a0b9888d8f79e7cf314fa2b0248d53f1dd9214474",
     "kit/qml/capture.h": "b4569542dba89bc040387481b1348bef52d99b1e7af9d3b37622ed7a7f05f852",
@@ -39,5 +45,5 @@
     "kit/qml/ui_language.h": "4a0f0c7c297fea60c2ac9321c72cf38569443a41eaff5fa2f9f70de48a674918"
   },
   "format": 1,
-  "version": "0.1.0-git.219eac8"
+  "version": "0.1.0-git.b5c9443"
 }
