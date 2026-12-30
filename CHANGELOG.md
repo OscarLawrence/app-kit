@@ -19,6 +19,11 @@ The newest version here is the current one: CI releases it once it is on `main` 
 - New Blood apps save the checklist locally, offer offline updates with consent, follow web system appearance,
   and include backups, German labels, a browser wake lock, and unit and browser tests.
 
+### Fixed
+
+- Arch packages of new Qt, GPUI and Blood apps name the GCC runtime libraries they use instead of `gcc-libs`, which Arch
+  split up and no longer installs everywhere.
+
 ## 0.1.1
 
 ### Changed

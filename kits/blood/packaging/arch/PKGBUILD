@@ -3,7 +3,7 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc='Local-first app made with Blood'
 arch=('x86_64')
-depends=('glibc' 'gcc-libs' 'fontconfig' 'freetype2' 'harfbuzz' 'libxcb' 'libxkbcommon' 'wayland' 'vulkan-icd-loader' 'libglvnd' 'wgpu-native')
+depends=('glibc' 'fontconfig' 'freetype2' 'harfbuzz' 'libxcb' 'libxkbcommon' 'wayland' 'vulkan-icd-loader' 'libglvnd' 'wgpu-native')
 makedepends=('clang')
 optdepends=('vulkan-driver: Vulkan rendering' 'ttf-font: desktop text')
 

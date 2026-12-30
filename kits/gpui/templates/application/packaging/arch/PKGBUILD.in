@@ -3,7 +3,7 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc='GPUI desktop application'
 arch=('x86_64')
-depends=('gcc-libs' 'glibc' 'fontconfig' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'vulkan-icd-loader' 'libglvnd')
+depends=('glibc' 'libgcc' 'fontconfig' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'vulkan-icd-loader' 'libglvnd')
 makedepends=('pkgconf')
 optdepends=('vulkan-driver: Vulkan rendering' 'opengl-driver: OpenGL rendering' 'ttf-font: desktop text')
 # GCC LTO objects from wayland-backend cannot link with Rust's LLD.
