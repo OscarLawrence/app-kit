@@ -42,3 +42,15 @@ tests with a window all had to be found or written first.
 1. Controls with `gpui-base`, accessible names and a full palette.
 2. Storage and a window test in the starter.
 3. Pictures, languages, CI.
+
+## Kit follow-up
+
+| Feedback | Result |
+| --- | --- |
+| No `--display-name` | Added. It sets the launcher entry, the window title and the text in the window. |
+| `Cargo.lock` changes on the first build | The generator renamed the kit's entry in place, but Cargo sorts entries by name and moved it. The generator now sorts it. A slug that is also the name of a crate in the lockfile, such as `serde`, could never be built with `--locked`, so it is refused. |
+| `MIT` listed twice | Listed once when the app uses MIT. |
+
+Verified on 2026-12-30 with a fresh app on Omarchy x86-64 and Rust 1.100.1: build and test without `--locked` left
+`Cargo.lock` unchanged, `makepkg` built and tested the package, and Hyprland reported a native Wayland window titled
+`Sample Näme`. The older generator in `src/main.rs` of this kit still has no `--display-name` and keeps the old order.
