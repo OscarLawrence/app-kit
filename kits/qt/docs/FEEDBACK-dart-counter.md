@@ -58,9 +58,13 @@ written before the first screen.
 | Translations lost in packages | `qt6-tools` is in the PKGBUILD's `makedepends` and in the generated CI. The `package` preset and the PKGBUILD set `NAK_REQUIRE_TRANSLATIONS`, which stops the configuration when LinguistTools are missing. Development builds still work without them. `app-kit doctor qt` looks for `lrelease`. |
 | German "Unexpected positional arguments." | The entry is there, but the message still appears in English: `main` checks the arguments before it loads a language (read). |
 | `MIT` listed twice | Listed once when the app uses MIT. |
+| No example of storage | `nak::Store` in the toolkit locks the data, saves atomically and keeps files it can't read. Its `change` edits a copy, stores it and only then keeps it. The starter is a checklist that uses it, with a versioned backup that is checked before it replaces anything. |
 
 Verified on 2026-12-30 with a fresh app on Omarchy x86-64 and Qt 6.12.1. With the system's Qt, which has no
 LinguistTools here, `dev-make` built and passed its tests, and `package` stopped with the new message. With a Qt SDK that
 has them, `package` built, passed its tests and `qmllint`, and a capture with `--language de` showed German. In a clean
 Arch container, `makepkg -s` installed `qt6-tools`, built and passed. The changed CI workflow has not run, and macOS and
 Windows were not checked.
+
+Storage, on the same host: the starter's tests cover a restart, a second window, a failed save, damaged, empty and newer
+data, and eight kinds of wrong backups. File dialogs, Android, iOS, macOS and Windows were not checked.

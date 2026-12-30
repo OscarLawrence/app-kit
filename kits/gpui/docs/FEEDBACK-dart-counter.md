@@ -50,7 +50,13 @@ tests with a window all had to be found or written first.
 | No `--display-name` | Added. It sets the launcher entry, the window title and the text in the window. |
 | `Cargo.lock` changes on the first build | The generator renamed the kit's entry in place, but Cargo sorts entries by name and moved it. The generator now sorts it. A slug that is also the name of a crate in the lockfile, such as `serde`, could never be built with `--locked`, so it is refused. |
 | `MIT` listed twice | Listed once when the app uses MIT. |
+| No storage | `src/kit/store.rs` locks the data, saves atomically and keeps files it can't read. Its `change` edits a copy, stores it and only then keeps it. The starter is a checklist that uses it, with a versioned backup that is checked before it replaces anything. |
+| Two generators | The older one in this kit is gone. `app-kit new gpui` is the only one, and `scripts/verify-generated-app.sh` uses it. |
 
 Verified on 2026-12-30 with a fresh app on Omarchy x86-64 and Rust 1.100.1: build and test without `--locked` left
 `Cargo.lock` unchanged, `makepkg` built and tested the package, and Hyprland reported a native Wayland window titled
-`Sample Näme`. The older generator in `src/main.rs` of this kit still has no `--display-name` and keeps the old order.
+`Sample Näme`.
+
+Storage, on the same host: unit tests cover a restart, a second window, a failed save, damaged and newer data, and wrong
+backups. Two running copies of the app were native Wayland windows, and the second one refused to open the data. File
+dialogs were not checked.
