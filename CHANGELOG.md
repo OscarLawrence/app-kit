@@ -24,6 +24,10 @@ The newest version here is the current one: CI releases it once it is on `main` 
   before something is deleted or replaced. Pages scroll to the control that gets the keyboard focus.
 - New GPUI apps have tests that click and type in a window that is not on the screen.
 - New Qt and GPUI apps can draw a picture of every page without a screen.
+- New GPUI apps are in English and German, follow the desktop's language, and get a GitHub workflow that tests and
+  packages them.
+- The GitHub workflow of new Qt apps no longer has the steps that build the kit. It and the Arch package also work for an
+  app in a subfolder of a repository.
 - The kits moved from their own repositories into `kits/`.
 - New PWA and Blood web apps check every downloaded file against the build, so a half-finished deployment is never
   installed. Hosts must serve the files unchanged.

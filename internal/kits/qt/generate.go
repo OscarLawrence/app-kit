@@ -14,13 +14,10 @@ import (
 	"github.com/OscarLawrence/app-kit/internal/project"
 )
 
-const (
-	templates = "templates/application"
-	workflow  = ".github/workflows/build.yml"
-)
+const templates = "templates/application"
 
 var templateFiles = []string{
-	".gitattributes", ".gitignore", "AGENTS.md", "CMakeLists.txt.in",
+	".gitattributes", ".github/workflows/build.yml", ".gitignore", "AGENTS.md", "CMakeLists.txt.in",
 	"CMakePresets.json", "README.md.in", "THIRD_PARTY.md", "app.desktop.in",
 	"app/Backend.cpp", "app/Backend.h", "app/Checklist.cpp", "app/Checklist.h.in", "app/Main.qml.in", "app/icon.svg",
 	"app/main.cpp.in", "licensing/GPL-3.0-only.txt", "licensing/LGPL-3.0-only.txt",
@@ -195,9 +192,6 @@ func prepare(files fs.FS, o Options) (kit.Fill, error) {
 			if err := emit(files, source, output, substitutions); err != nil {
 				return err
 			}
-		}
-		if err := emit(files, workflow, filepath.Join(tree, filepath.FromSlash(workflow)), substitutions); err != nil {
-			return err
 		}
 		vendor := filepath.Join(tree, "third_party", "native-app-kit")
 		if err := project.Write(filepath.Join(vendor, "manifest.json"), snapshot.ManifestData, 0o666); err != nil {
