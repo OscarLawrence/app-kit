@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -27,8 +28,8 @@ const (
 var Kit = kit.Kit{
 	Name:    "gpui",
 	Summary: "native Linux desktop apps in Rust and GPUI",
-	Sources: []string{"Cargo.lock", "LICENSE", "kit", "templates/application"},
-	Owned:   []string{"src/appearance.rs", "packaging"},
+	Sources: []string{"Cargo.lock", "LICENSE", "templates/application"},
+	Owned:   []string{"src/kit", "packaging"},
 	New: func(flags *flag.FlagSet) func(fs.FS, kit.App, *kit.Prompt) (kit.Fill, error) {
 		name := flags.String("display-name", "", "name shown to users (default: made from the slug)")
 		return func(files fs.FS, app kit.App, _ *kit.Prompt) (kit.Fill, error) {
@@ -62,26 +63,30 @@ func prepare(files fs.FS, app kit.App, displayName string) (kit.Fill, error) {
 		"@STRING_NAME@", strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(name),
 		"@DESKTOP_NAME@", strings.ReplaceAll(name, `\`, `\\`),
 	)
-	for source, target := range map[string]string{
-		"Cargo.lock":                             "Cargo.lock",
-		"LICENSE":                                kit.KitLicense,
-		"kit/appearance.rs":                      "src/appearance.rs",
-		templates + "Cargo.toml.in":              "Cargo.toml",
-		templates + "README.md.in":               "README.md",
-		templates + "src/main.rs":                "src/main.rs",
-		templates + "packaging/arch/PKGBUILD.in": "packaging/arch/PKGBUILD",
-
-		templates + "packaging/arch/application.desktop.in": "packaging/arch/" + slug + ".desktop",
-	} {
+	read := func(source, target string) error {
 		data, err := fs.ReadFile(files, source)
-		if err != nil {
-			return nil, err
+		output[target] = string(data)
+		return err
+	}
+	if err := errors.Join(read("Cargo.lock", "Cargo.lock"), read("LICENSE", kit.KitLicense)); err != nil {
+		return nil, err
+	}
+	err = fs.WalkDir(files, strings.TrimSuffix(templates, "/"), func(source string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
 		}
-		text := string(data)
-		if strings.HasPrefix(source, templates) {
-			text = personalize.Replace(text)
+		target := strings.TrimSuffix(strings.TrimPrefix(source, templates), ".in")
+		if path.Base(target) == "application.desktop" {
+			target = path.Join(path.Dir(target), slug+".desktop")
 		}
-		output[target] = text
+		if err := read(source, target); err != nil {
+			return err
+		}
+		output[target] = personalize.Replace(output[target])
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	if output["Cargo.lock"], err = renameInLock(output["Cargo.lock"], slug); err != nil {
 		return nil, err

@@ -15,6 +15,11 @@ The newest version here is the current one: CI releases it once it is on `main` 
 
 ### Changed
 
+- New Qt and GPUI apps start as a small checklist that stores its items. The data is locked against a second window,
+  saved atomically and shown only once it is stored. Damaged data is reported and kept, and backups are checked before
+  they replace anything.
+- New GPUI apps use [gpui-base](https://crates.io/crates/gpui-base) for buttons and text input, and keep what belongs to
+  the kit in `src/kit`.
 - The kits moved from their own repositories into `kits/`.
 - New PWA and Blood web apps check every downloaded file against the build, so a half-finished deployment is never
   installed. Hosts must serve the files unchanged.

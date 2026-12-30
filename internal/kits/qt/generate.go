@@ -22,7 +22,7 @@ const (
 var templateFiles = []string{
 	".gitattributes", ".gitignore", "AGENTS.md", "CMakeLists.txt.in",
 	"CMakePresets.json", "README.md.in", "THIRD_PARTY.md", "app.desktop.in",
-	"app/Backend.cpp", "app/Backend.h", "app/Main.qml.in", "app/icon.svg",
+	"app/Backend.cpp", "app/Backend.h", "app/Checklist.cpp", "app/Checklist.h.in", "app/Main.qml.in", "app/icon.svg",
 	"app/main.cpp.in", "licensing/GPL-3.0-only.txt", "licensing/LGPL-3.0-only.txt",
 	"licensing/REPLACING-QT.md", "licensing/build-info.json.in", "licensing/licensing.json.in",
 	"app/AboutInfo.cpp", "app/AboutInfo.h", "app/AboutDialog.qml",
