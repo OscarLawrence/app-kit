@@ -11,6 +11,9 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <functional>
+#include <tuple>
+
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -36,9 +39,11 @@ struct App {
     QQmlApplicationEngine engine;
     QQuickWindow *window = nullptr;
 
-    App() : backend(folder.filePath(u"data"_s)), language({}, {})
+    explicit App(const QString &tag = u"en"_s, Qt::ColorScheme scheme = Qt::ColorScheme::Dark)
+        : backend(folder.filePath(u"data"_s)), language(u"@NAK_SLUG@"_s, u":/i18n"_s)
     {
-        theme.update({}, Qt::ColorScheme::Dark);
+        theme.update({}, scheme);
+        language.update(tag, {}, {});
         engine.setInitialProperties({
             {QStringLiteral("backend"), QVariant::fromValue(&backend)},
             {QStringLiteral("theme"), QVariant::fromValue(&theme)},
@@ -108,6 +113,7 @@ private slots:
     void failedSaveIsShownAndKeepsTheText();
     void restoringAsksFirst();
     void aboutShowsTheQtNotice();
+    void pictures();
 };
 
 void WindowTests::keyboardAloneIsEnough()
@@ -208,6 +214,57 @@ void WindowTests::aboutShowsTheQtNotice()
     QVERIFY(text->property("text").toString().contains(u"Qt framework"_s));
     QTest::keyClick(app.window, Qt::Key_Escape);
     QTRY_VERIFY(!dialog->property("opened").toBool());
+}
+
+// Draws every page, narrow in German because its words are longer.
+void WindowTests::pictures()
+{
+    const auto folder = qEnvironmentVariable("PICTURES");
+    if (folder.isEmpty())
+        QSKIP("Set PICTURES to a folder to draw every page.");
+    QVERIFY(QDir().mkpath(folder));
+    const auto fill = [](App &app) {
+        const QStringList texts{u"Bread"_s, u"A long item that needs more than one line in a narrow window"_s,
+            u"Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichen"_s};
+        for (const auto &text : texts)
+            app.backend.add(text);
+        app.backend.setDone(0, true);
+    };
+    const auto open = [](App &app, const char *dialog) {
+        QMetaObject::invokeMethod(app.dialog(QLatin1String(dialog)), "open");
+    };
+    // What to do before each picture.
+    const QList<std::pair<QString, std::function<void(App &)>>> pages{
+        {u"empty"_s, [](App &) {}},
+        {u"list"_s, fill},
+        {u"notice"_s, [&](App &app) { fill(app); emit app.backend.saveFailed(); }},
+        {u"delete"_s, [&](App &app) {
+            fill(app);
+            app.dialog(u"deleteQuestion"_s)->setProperty("item", app.backend.data(app.backend.index(1), Backend::TextRole));
+            open(app, "deleteQuestion");
+        }},
+        {u"restore"_s, [&](App &app) { fill(app); open(app, "restoreQuestion"); }},
+        {u"about"_s, [&](App &app) { open(app, "aboutDialog"); }},
+        {u"problem"_s, [](App &app) {
+            QFile file(app.backend.dataFile());
+            QVERIFY(file.open(QIODevice::WriteOnly) && file.write("damaged") > 0);
+            file.close();
+            QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"data"_s));
+            app.backend.load();
+        }},
+    };
+    for (const auto &[width, tag, scheme] : {std::tuple{360, u"de"_s, Qt::ColorScheme::Light},
+                                             std::tuple{900, u"en"_s, Qt::ColorScheme::Dark}}) {
+        for (const auto &[page, prepare] : pages) {
+            App app(tag, scheme);
+            QCOMPARE(app.language.tag(), tag);
+            QVERIFY(app.start());
+            app.window->resize(width, 640);
+            prepare(app);
+            QTest::qWait(300);
+            QVERIFY(app.window->grabWindow().save(u"%1/%2-%3-%4.png"_s.arg(folder).arg(width).arg(tag, page)));
+        }
+    }
 }
 
 QTEST_MAIN(WindowTests)

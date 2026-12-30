@@ -19,6 +19,17 @@ The window follows the desktop's light or dark appearance. Close it to exit.
 - When the format of the data changes, raise `Data::VERSION` and convert older files in `kit::store::parse`.
 - Buttons and text input come from [gpui-base](https://crates.io/crates/gpui-base), which leaves the look to the app.
 
+## Tests and pictures
+
+`cargo test --locked` also uses the app in a window that is not on the screen; see `src/ui/tests.rs`. On Linux with a
+graphics driver, this draws every page into `target/pictures`:
+
+```sh
+cargo test --locked pictures -- --ignored
+```
+
+Add new pages to `PAGES` in `src/ui/pictures.rs`.
+
 ## Build and install an Arch package
 
 On x86-64 Arch Linux or Omarchy, install the packaging and native dependencies:

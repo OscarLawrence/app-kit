@@ -58,7 +58,9 @@ The smoke command starts the staged app
 with only system paths and checks UI rendering. It uses offscreen QPA on Linux
 and native Cocoa or Windows QPA on the other platforms. For development, run
 the app with `--capture out/starter.png --theme dark --size 320x280` in an
-existing output directory. With a deployed bundle use `-platform cocoa` on
+existing output directory. To draw every page without a screen, narrow in German
+and wide in English, run `PICTURES="$PWD/out/pictures" ctest --preset dev`; add new
+pages to `pictures` in `tests/window_tests.cpp`. With a deployed bundle use `-platform cocoa` on
 macOS or `-platform windows` on Windows when capturing.
 
 ## Package

@@ -56,6 +56,7 @@ tests with a window all had to be found or written first.
 | Text is hidden from screen readers | `label` and `heading` give text a name, and every control has one. |
 | The palette is too small | It has colors for surfaces, borders, focus, success and danger. A test checks their contrast in light and dark. |
 | No test of the window | `src/ui/tests.rs` clicks, types and presses keys in a window that is not on the screen. |
+| No pictures of every page | `cargo test pictures -- --ignored` draws each page and dialog without a window, on Linux with a graphics driver. |
 
 Verified on 2026-12-30 with a fresh app on Omarchy x86-64 and Rust 1.100.1: build and test without `--locked` left
 `Cargo.lock` unchanged, `makepkg` built and tested the package, and Hyprland reported a native Wayland window titled
@@ -68,3 +69,5 @@ dialogs were not checked.
 Controls, on the same host: the window tests cover adding, ticking, deleting, a failed save, restoring, and using only the
 keyboard. They found that gpui-base closes a dialog on Enter even when another button has the focus. The kit turns that
 off, but Dart Counter, which uses the same dialog, was not checked for it. A screen reader was not tried.
+
+Pictures, on the same host: all 12 were drawn, and the six narrow ones were looked at, in English.

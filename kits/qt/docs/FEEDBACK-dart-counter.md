@@ -61,6 +61,7 @@ written before the first screen.
 | No example of storage | `nak::Store` in the toolkit locks the data, saves atomically and keeps files it can't read. Its `change` edits a copy, stores it and only then keeps it. The starter is a checklist that uses it, with a versioned backup that is checked before it replaces anything. |
 | No controls | The toolkit's QML module has `ActionButton`, `TextInputField`, `Card`, `Notice`, `ConfirmDialog` and `FocusRing`, and the starter uses them. |
 | `AdaptivePage` only follows a text cursor | It also brings a control into view that gets the focus from the keyboard. A click doesn't scroll. |
+| No pictures of every page | `PICTURES=<folder> ctest --preset dev` draws each page and dialog offscreen, 360 pixels wide in German and 900 wide in English. |
 
 Verified on 2026-12-30 with a fresh app on Omarchy x86-64 and Qt 6.12.1. With the system's Qt, which has no
 LinguistTools here, `dev-make` built and passed its tests, and `package` stopped with the new message. With a Qt SDK that
@@ -73,3 +74,5 @@ data, and eight kinds of wrong backups. File dialogs, Android, iOS, macOS and Wi
 
 Controls, on the same host: a starter test tabs through a long list in a 320 x 300 window in both directions, and fails
 with the older `AdaptivePage`. A screen reader was not tried.
+
+Pictures, on the same host: all 14 were drawn with the Qt SDK, and the seven narrow German ones were looked at.

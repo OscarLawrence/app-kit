@@ -161,6 +161,7 @@ if(BUILD_TESTING)
     target_link_libraries(starter_window_tests PRIVATE
         starter_module starter_moduleplugin nak_controlsplugin nak_controls Qt6::Quick Qt6::Test)
     nak_cxx(starter_window_tests)
+    starter_translations(starter_window_tests)
     add_test(NAME starter.window COMMAND starter_window_tests)
     set(window_test_env "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_QPA_PLATFORMTHEME=")
     if(WIN32)
