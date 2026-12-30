@@ -1,0 +1,44 @@
+# Feedback from the dart counter
+
+Date: 2026-12-30. App: `gpui/` in the darts repository, made with `app-kit new gpui` from commit `97e0d64`. It has every
+feature of the web version: seven screens, bots, statistics, backups, English and German.
+
+**How this was checked:** on Omarchy x86-64 with GPUI 0.3.0. Tests of rules and storage, window tests that click through
+whole matches, pictures of every page at 380 and 900 px, and a native Wayland window. Screen readers, file dialogs, the
+Arch package of this app and the CI were not checked. "Seen" means observed, "read" means found in the code.
+
+## Verdict
+
+GPUI carries a real app, but the starter stops after opening a window. Text fields, dialogs, storage, languages and
+tests with a window all had to be found or written first.
+
+## Problems, most important first
+
+1. **No controls, and no hint where to get them (seen).** GPUI has no text field. `gpui-base` 1.1.0 uses the same GPUI
+   version and brings button, field, dialog and focus handling without a look of its own. Recommend it, or use it in the
+   starter. It needs `gpui_base::init` and `Root` as the first view, or Tab and the dialog's focus don't work.
+2. **Text is invisible to screen readers by default (read).** Plain strings have no accessible name. `text!` and
+   `role`/`aria_label` do. The starter should show this, because nothing warns about it.
+3. **No storage (seen).** The contract demands that data is never lost silently. The app has a store with a lock, atomic
+   saves, damaged data that is kept, and backups. `src/store.rs` is a good start for the kit.
+4. **No test with a window (seen).** `TestAppContext` can click and type. Two traps: a button reacts to the release of a
+   key, which `simulate_keystrokes` doesn't send, and something outside the visible area can't be clicked.
+5. **No pictures (seen).** `HeadlessAppContext` with the wgpu renderer draws pages without a screen. The app does this in
+   `src/ui/screenshots.rs`. It found labels running out of the window that no test noticed.
+6. **No languages (seen).** The app has a table and a test that every text has a translation.
+7. **No CI (read).** The Qt kit generates one, this kit doesn't.
+8. **No way found to keep the screen on (read).**
+
+## Small things
+
+- The palette has six colors. Surface, border, danger and focus are missing.
+- Long words push a flex row out of the window unless the items get `min_w_0`. A shared button should have it.
+- `app-kit new gpui` has no `--display-name`, so the launcher shows `dart-counter`.
+- The generated `Cargo.lock` changes on the first build without `--locked`.
+- The PKGBUILD lists `MIT` twice if the app uses MIT, too.
+
+## Suggested order
+
+1. Controls with `gpui-base`, accessible names and a full palette.
+2. Storage and a window test in the starter.
+3. Pictures, languages, CI.
