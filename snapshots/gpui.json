@@ -1,8 +1,8 @@
 {
   "format": 1,
   "kit": "gpui",
-  "version": "92cdebf",
-  "commit": "92cdebf8d8f3a4e6aa65d24698c722724b5005ae",
+  "version": "350e238",
+  "commit": "350e238f08f853ea9460e6b47dd20da9b99dc76a",
   "archive_sha256": "67da9b3498ec2a6a08d136ec2420a0723d731966988bf029fad54ef956047c65",
   "files": {
     "Cargo.lock": "75246c953d6475c579852cd57a472ef1d24313762f7a43ae6c1f121334e7ad84",

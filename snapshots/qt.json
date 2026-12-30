@@ -1,9 +1,9 @@
 {
   "format": 1,
   "kit": "qt",
-  "version": "v0.2.0-69-g92cdebf",
-  "commit": "92cdebf8d8f3a4e6aa65d24698c722724b5005ae",
-  "archive_sha256": "de2cf1526023cc39735aa5972654ebe26d93f9e8624dc63c9c6fbf1134684d00",
+  "version": "v0.2.0-71-g350e238",
+  "commit": "350e238f08f853ea9460e6b47dd20da9b99dc76a",
+  "archive_sha256": "e08c280e5b77f61101b0700762cb5e787de857594d8cfb379eaf53d5fe317efe",
   "files": {
     "LICENSE": "e4f89352606a47b3eed79ac1454e8a79dfca36ae8dba2639db4e78672829e217",
     "templates/application/.gitattributes": "48829a4f25c2876f654254c061f1a67f8c29794586a2608dd0e45954d0babfd4",
@@ -61,8 +61,8 @@
     "templates/application/platforms/mobile/mobile.cmake": "3751e720bd8f748b40fbc8331c8629540026511cce787e774d23995ea4502dc5",
     "templates/application/platforms/mobile/mobile_main.cpp.in": "32067519d7cd04ab225afbc6e48931f9893be7bc636110a501155cd41f71a7d8",
     "templates/application/platforms/mobile/smoke.cmake.in": "a6bc7f4664dc71380037139c827b7fc0690710ce055605177953e268218a41db",
-    "templates/application/tests/state_tests.cpp": "f510afb22556bc2e25a86eddbe3761a260edbb682655aa462017d2e8b2d636ed",
-    "templates/application/tests/window_tests.cpp.in": "f698c21a5a0300950ebd61418f47aa245a2eaabd1d76334d7e7b2a1722e8c5d2",
+    "templates/application/tests/state_tests.cpp": "b8004b5ab1303e5bc9e606f8be59b617e6ebd5974e3b123eae0bfa66fd2f4db4",
+    "templates/application/tests/window_tests.cpp.in": "0e8b7b08a730627b1a794b3068f35ff9a03815736397828b65c47db70e078d7e",
     "tools/scaffold/snapshot/kit.zip": "291c4fa4f503b21f5950d03bbce00041f9b97f38c95c24db4ec75b6a529aca83",
     "tools/scaffold/snapshot/manifest.json": "528ddc5c8b7511b3ff9b0a6603b7bc715615b67bac3b7aaed883f30f8a1dc126"
   }
