@@ -20,6 +20,9 @@ The newest version here is the current one: CI releases it once it is on `main` 
   they replace anything.
 - New GPUI apps use [gpui-base](https://crates.io/crates/gpui-base) for buttons and text input, and keep what belongs to
   the kit in `src/kit`.
+- New Qt and GPUI apps have a button with a visible focus, a labelled text field, a card, a notice and a dialog that asks
+  before something is deleted or replaced. Pages scroll to the control that gets the keyboard focus.
+- New GPUI apps have tests that click and type in a window that is not on the screen.
 - The kits moved from their own repositories into `kits/`.
 - New PWA and Blood web apps check every downloaded file against the build, so a half-finished deployment is never
   installed. Hosts must serve the files unchanged.

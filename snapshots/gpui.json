@@ -1,22 +1,24 @@
 {
   "format": 1,
   "kit": "gpui",
-  "version": "c86cd58",
-  "commit": "c86cd58758cc792a7ce0dad887463ff95fbe6973",
-  "archive_sha256": "50016e8f4f73c87cc2a1cb30f4ac59cad9d476acf6f612335f16afb5f11d4217",
+  "version": "ea54be7",
+  "commit": "ea54be7fb90b940808ec48ec2f63bba513cefaad",
+  "archive_sha256": "d0723d937bee7f7ca0a468afbb199058ff71b2723c92b6778411e1d148f948d8",
   "files": {
-    "Cargo.lock": "6c5cff44ab0ebff586d8a4ddab42d235410fa33aad8215ec4c8399d9fdf2cf17",
+    "Cargo.lock": "8aaa45fe4a0dbfc21174ba761ae88799f4e7024766ee22fb95ca4c496e1bc97f",
     "LICENSE": "e4f89352606a47b3eed79ac1454e8a79dfca36ae8dba2639db4e78672829e217",
-    "templates/application/Cargo.toml.in": "5b9b9d671802d1cca0c130f8db1a317e684d8798456ebefeb5bf0ded44619ad5",
+    "templates/application/Cargo.toml.in": "0ef60291ead6188ac845d6f74f5489ffc7411ff52b3b0526cefce5770f5de250",
     "templates/application/README.md.in": "469818934bea60ba215c63871ec10144feaaebb59ad4035ec4db06888275dbbf",
     "templates/application/packaging/arch/PKGBUILD.in": "2e128351f307ac56741a5623dc55e383b4a1baef2dac15bdae46f723cc07cb8d",
     "templates/application/packaging/arch/application.desktop.in": "afe16e4990058f4894ef2826f546b808fbfe3c5004dbd7d89ccc11855a040287",
     "templates/application/src/checklist.rs": "467b832062dc7112de7c4ba8449c57b6d1725a0cddd34f409f92bb5062af6043",
-    "templates/application/src/kit/appearance.rs": "85dbd156c4b26f5f8db1fe6af1951b7787147eac3929438491abfcf1d34d66c6",
+    "templates/application/src/kit/appearance.rs": "15d733af895dacb7760f3b2d3d324e5f79d33f4d1a3911a3ff1f01174a718968",
     "templates/application/src/kit/mod.rs": "486be60f287788a9e3ae32539394cc254910d39be834fbe90cccf268aae69178",
     "templates/application/src/kit/store.rs": "bb25b8552e7c11388b2b1850939f90f9f3886af5b8b8694fef1b9c219aa4e54c",
-    "templates/application/src/kit/widgets.rs": "94c7984285bfae0a1bdc73bfab7d1073651e690cbca7b4e24d689726ba76c5e7",
-    "templates/application/src/main.rs": "a2afcb5b1125d2cd52c512a20e6195c6546df8400e8c385d91d4948deac67316",
-    "templates/application/src/ui.rs": "f3b64d51e4e95ba388081d36c1576ba7676cb6bcaa7cbbdbdf7abfdcf47ecaff"
+    "templates/application/src/kit/widgets.rs": "4c2c89fc54f97b955544161e801f4fa12d2ac7bfc74a69caa389487038eb5995",
+    "templates/application/src/main.rs": "f499cef5af6de216d8d5c33c2a5f511d2130fafa963b69100b126bca33831d88",
+    "templates/application/src/ui.rs": "5d60fee2aef61a107719d57d5f0ab6c1b3d307c4d6c7c6cdcde0da8576af381c",
+    "templates/application/src/ui/pictures.rs": "204aa77a5ef965fd43164d97f4218fc2db8591000a98bf2b108bffb25e465bbc",
+    "templates/application/src/ui/tests.rs": "a30fada1eb899c200db49591c8aa2ad7b931c20865132622269436e4effbfc8e"
   }
 }
