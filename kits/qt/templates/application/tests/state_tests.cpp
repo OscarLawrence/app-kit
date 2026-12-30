@@ -75,7 +75,8 @@ void StateTests::failedSaveChangesNothing()
     Backend backend(m_data);
     QVERIFY(backend.add(u"Milk"_s));
     const QSignalSpy failures(&backend, &Backend::saveFailed);
-    QVERIFY(QDir(m_data).removeRecursively());
+    // A folder in place of the file makes saving fail on every system.
+    QVERIFY(QFile::remove(backend.dataFile()) && QDir().mkdir(backend.dataFile()));
     QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"data.save:"_s));
     QVERIFY(!backend.add(u"Bread"_s));
     QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"data.save:"_s));
@@ -84,7 +85,7 @@ void StateTests::failedSaveChangesNothing()
     QCOMPARE(backend.count(), 1);
 
     // The next try stores everything again.
-    QVERIFY(QDir().mkpath(m_data));
+    QVERIFY(QDir().rmdir(backend.dataFile()));
     QVERIFY(backend.add(u"Bread"_s));
     QVERIFY(read(backend.dataFile()).contains("Milk"));
 }

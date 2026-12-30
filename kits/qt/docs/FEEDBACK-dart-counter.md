@@ -81,8 +81,9 @@ with the older `AdaptivePage`. A screen reader was not tried.
 Pictures, on the same host: all 14 were drawn with the Qt SDK, and the seven narrow German ones were looked at.
 
 Workflow: its Linux steps ran in a clean Arch container, once for an app in the root of a repository and once for an app
-in `apps/qt` that needs a file next to its folder. Both passed, with the Arch package. The workflow has not run on GitHub,
-and its macOS and Windows steps were not checked.
+in `apps/qt` that needs a file next to its folder. Both passed, with the Arch package. On GitHub, App Kit's own Qt workflow, which
+has the same steps, passed on Linux. On Windows, two starter tests failed because they deleted a folder with an open lock
+file. They now make saving fail in another way, which has not run on Windows yet. macOS was not checked.
 
 ### Keeping the screen on
 

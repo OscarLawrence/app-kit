@@ -168,8 +168,8 @@ void WindowTests::failedSaveIsShownAndKeepsTheText()
 {
     App app;
     QVERIFY(app.start());
-    const auto data = app.folder.filePath(u"data"_s);
-    QVERIFY(QDir(data).removeRecursively());
+    // A folder in place of the file makes saving fail on every system.
+    QVERIFY(QDir().mkdir(app.backend.dataFile()));
     QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"data.save:"_s));
     auto *field = app.find(u"newItemInput"_s);
     field->forceActiveFocus();
@@ -179,7 +179,7 @@ void WindowTests::failedSaveIsShownAndKeepsTheText()
     QCOMPARE(field->property("text").toString(), u"Milk"_s);
     QCOMPARE(app.backend.count(), 0);
 
-    QVERIFY(QDir().mkpath(data));
+    QVERIFY(QDir().rmdir(app.backend.dataFile()));
     QTest::keyClick(app.window, Qt::Key_Return);
     QCOMPARE(app.backend.count(), 1);
     QVERIFY(!app.find(u"notice"_s));
