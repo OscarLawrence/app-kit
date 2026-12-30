@@ -104,6 +104,7 @@ private slots:
     }
 
     void keyboardAloneIsEnough();
+    void keyboardFocusStaysInView();
     void failedSaveIsShownAndKeepsTheText();
     void restoringAsksFirst();
     void aboutShowsTheQtNotice();
@@ -115,11 +116,11 @@ void WindowTests::keyboardAloneIsEnough()
     QVERIFY(app.start());
     QCOMPARE(app.window->title(), QStringLiteral(@NAK_STRING_NAME@));
     QTest::keyClick(app.window, Qt::Key_Tab);
-    QTRY_VERIFY(app.find(u"newItem"_s)->hasActiveFocus());
+    QTRY_VERIFY(app.find(u"newItemInput"_s)->hasActiveFocus());
     app.type(u"Milk"_s);
     QTest::keyClick(app.window, Qt::Key_Return);
     QCOMPARE(app.backend.count(), 1);
-    QCOMPARE(app.find(u"newItem"_s)->property("text").toString(), QString());
+    QCOMPARE(app.find(u"newItemInput"_s)->property("text").toString(), QString());
 
     QVERIFY(app.press(u"item0"_s));
     QVERIFY(app.backend.data(app.backend.index(0), Backend::DoneRole).toBool());
@@ -131,9 +132,30 @@ void WindowTests::keyboardAloneIsEnough()
     QTest::keyClick(app.window, Qt::Key_Escape);
     QTRY_VERIFY(!question->property("visible").toBool());
     QCOMPARE(app.backend.count(), 1);
-    QVERIFY(QMetaObject::invokeMethod(question, "open"));
-    QVERIFY(QMetaObject::invokeMethod(question, "accept"));
+    QVERIFY(app.press(u"delete0"_s));
+    QTRY_VERIFY(question->property("opened").toBool());
+    QVERIFY(app.press(u"confirm"_s));
     QCOMPARE(app.backend.count(), 0);
+}
+
+void WindowTests::keyboardFocusStaysInView()
+{
+    App app;
+    for (int index = 0; index < 12; ++index)
+        QVERIFY(app.backend.add(QString(80, u'x')));
+    QVERIFY(app.start());
+    app.window->resize(320, 300);
+    const auto isVisible = [&] {
+        const auto *item = app.window->activeFocusItem();
+        const auto area = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+        return area.top() >= 0 && area.bottom() <= app.window->height();
+    };
+    for (const auto key : {Qt::Key_Tab, Qt::Key_Backtab}) {
+        for (int index = 0; index < 28; ++index) {
+            QTest::keyClick(app.window, key);
+            QTRY_VERIFY2(isVisible(), qPrintable(app.window->activeFocusItem()->objectName()));
+        }
+    }
 }
 
 void WindowTests::failedSaveIsShownAndKeepsTheText()
@@ -143,7 +165,7 @@ void WindowTests::failedSaveIsShownAndKeepsTheText()
     const auto data = app.folder.filePath(u"data"_s);
     QVERIFY(QDir(data).removeRecursively());
     QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"data.save:"_s));
-    auto *field = app.find(u"newItem"_s);
+    auto *field = app.find(u"newItemInput"_s);
     field->forceActiveFocus();
     app.type(u"Milk"_s);
     QTest::keyClick(app.window, Qt::Key_Return);
@@ -169,7 +191,7 @@ void WindowTests::restoringAsksFirst()
     app.backend.readBackup(file);
     QTRY_VERIFY(question->property("opened").toBool());
     QCOMPARE(app.backend.count(), 1);
-    QVERIFY(QMetaObject::invokeMethod(question, "accept"));
+    QVERIFY(app.press(u"confirm"_s));
     QCOMPARE(app.backend.count(), 0);
 }
 

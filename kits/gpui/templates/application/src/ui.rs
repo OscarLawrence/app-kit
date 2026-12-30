@@ -2,9 +2,12 @@
 
 use std::path::{Path, PathBuf};
 
-use gpui::{Context, Entity, PathPromptOptions, SharedString, Window, div, prelude::*, relative};
+use gpui::{
+    Context, Entity, FocusHandle, PathPromptOptions, ScrollHandle, SharedString, Window,
+    WindowAppearance, div, prelude::*, relative,
+};
 use gpui_base::{
-    Theme,
+    Dialog,
     input::{Enter, InputState},
 };
 
@@ -13,10 +16,14 @@ use crate::{
     kit::{
         appearance::Palette,
         store::{self, Data, ReadError, Store},
-        widgets::{button, field},
+        widgets::{
+            Kind, apply_palette, button, card, checkbox, confirm_dialog, field, heading, label,
+            muted, notice, page,
+        },
     },
 };
 
+/// A question that has to be answered before anything else.
 enum Question {
     Delete(usize),
     Restore(Checklist),
@@ -28,7 +35,14 @@ pub struct Starter {
     store: Result<Store<Checklist>, ReadError>,
     input: Entity<InputState>,
     question: Option<Question>,
-    notice: Option<SharedString>,
+    question_focus: FocusHandle,
+    notice: Option<Notice>,
+    scroll: ScrollHandle,
+}
+
+struct Notice {
+    text: SharedString,
+    is_error: bool,
 }
 
 fn open(path: Option<&Path>) -> Result<Store<Checklist>, ReadError> {
@@ -47,12 +61,32 @@ impl Starter {
             path,
             input,
             question: None,
+            question_focus: cx.focus_handle(),
             notice: None,
+            scroll: ScrollHandle::new(),
         }
     }
 
-    fn say(&mut self, text: impl Into<SharedString>, cx: &mut Context<Self>) {
-        self.notice = Some(text.into());
+    fn say(&mut self, text: &'static str, is_error: bool, cx: &mut Context<Self>) {
+        self.notice = Some(Notice {
+            text: text.into(),
+            is_error,
+        });
+        // The notice is at the top.
+        self.scroll.set_offset(Default::default());
+        cx.notify();
+    }
+
+    fn ask(&mut self, question: Question, window: &mut Window, cx: &mut Context<Self>) {
+        self.question = Some(question);
+        self.question_focus.focus(window, cx);
+        cx.notify();
+    }
+
+    fn close_question(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.question = None;
+        let input = self.input.read(cx).presentation().focus_handle().clone();
+        input.focus(window, cx);
         cx.notify();
     }
 
@@ -67,7 +101,11 @@ impl Starter {
             Ok(()) => true,
             Err(error) => {
                 eprintln!("Could not save the data: {error}");
-                self.say("This wasn't saved. Check the free space and try again.", cx);
+                self.say(
+                    "This wasn't saved. Check the free space and try again.",
+                    true,
+                    cx,
+                );
                 false
             }
         }
@@ -84,8 +122,10 @@ impl Starter {
         }
     }
 
-    fn confirm(&mut self, cx: &mut Context<Self>) {
-        match self.question.take() {
+    fn confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let question = self.question.take();
+        self.close_question(window, cx);
+        match question {
             Some(Question::Delete(index)) => {
                 self.change(
                     |list| {
@@ -96,7 +136,7 @@ impl Starter {
             }
             Some(Question::Restore(backup)) => {
                 if self.change(|list| *list = backup, cx) {
-                    self.say("Backup restored.", cx);
+                    self.say("Backup restored.", false, cx);
                 }
             }
             None => {}
@@ -121,10 +161,10 @@ impl Starter {
                 Ok(Ok(None)) | Err(_) => return,
             };
             this.update(cx, |this, cx| match result {
-                Ok(()) => this.say("Backup saved.", cx),
+                Ok(()) => this.say("Backup saved.", false, cx),
                 Err(error) => {
                     eprintln!("Could not save the backup: {error}");
-                    this.say("The backup wasn't saved.", cx);
+                    this.say("The backup wasn't saved.", true, cx);
                 }
             })
             .ok();
@@ -132,14 +172,14 @@ impl Starter {
         .detach();
     }
 
-    fn choose_backup(&mut self, cx: &mut Context<Self>) {
+    fn choose_backup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let chosen = cx.prompt_for_paths(PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,
             prompt: None,
         });
-        cx.spawn(async move |this, cx| {
+        cx.spawn_in(window, async move |this, cx| {
             let result = match chosen.await {
                 Ok(Ok(Some(paths))) => {
                     let Some(path) = paths.into_iter().next() else {
@@ -150,28 +190,34 @@ impl Starter {
                 Ok(Err(error)) => Err(ReadError::Io(std::io::Error::other(error.to_string()))),
                 Ok(Ok(None)) | Err(_) => return,
             };
-            this.update(cx, |this, cx| this.offer_backup(result, cx))
+            this.update_in(cx, |this, window, cx| this.offer_backup(result, window, cx))
                 .ok();
         })
         .detach();
     }
 
     /// Asks before a backup that was read completely replaces anything.
-    fn offer_backup(&mut self, backup: Result<Checklist, ReadError>, cx: &mut Context<Self>) {
+    fn offer_backup(
+        &mut self,
+        backup: Result<Checklist, ReadError>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         match backup {
             Ok(backup) => {
                 self.notice = None;
-                self.question = Some(Question::Restore(backup));
-                cx.notify();
+                self.ask(Question::Restore(backup), window, cx);
             }
             Err(ReadError::Newer) => self.say(
                 "This backup comes from a newer version of the app. Nothing was changed.",
+                true,
                 cx,
             ),
             Err(error) => {
                 eprintln!("Could not read the backup: {error:?}");
                 self.say(
                     "This file can't be read or isn't a backup of this app. Nothing was changed.",
+                    true,
                     cx,
                 );
             }
@@ -183,59 +229,104 @@ impl Starter {
         error: &ReadError,
         palette: &Palette,
         cx: &mut Context<Self>,
-    ) -> gpui::Div {
+    ) -> gpui::Stateful<gpui::Div> {
         let reason = match error {
             ReadError::InUse => "The app is already open in another window.",
             ReadError::Newer => "The data comes from a newer version of the app.",
             ReadError::Invalid => "The file with your data is damaged. It was not changed.",
             ReadError::Io(_) => "The file with your data can't be opened. It was not changed.",
         };
-        div()
-            .flex()
-            .flex_col()
-            .gap_4()
-            .child(reason)
-            .children(self.path.as_ref().map(|path| {
-                div()
-                    .text_color(palette.muted_text)
-                    .child(path.display().to_string())
-            }))
+        card("problem", palette)
+            .child(label(reason))
+            .children(
+                self.path
+                    .as_ref()
+                    .map(|path| muted(path.display().to_string(), palette)),
+            )
             .child(
-                button("retry", "Try again", palette).on_click(cx.listener(|this, _, _, cx| {
-                    this.store = open(this.path.as_deref());
-                    cx.notify();
-                })),
+                button("retry", "Try again", Kind::Primary, palette).on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.store = open(this.path.as_deref());
+                        cx.notify();
+                    },
+                )),
             )
     }
 
-    fn question_card(&self, palette: &Palette, cx: &mut Context<Self>) -> Option<gpui::Div> {
-        let (text, action) = match self.question.as_ref()? {
-            Question::Delete(_) => ("Delete this item?".to_owned(), "Delete"),
+    fn question_dialog(
+        &self,
+        list: &Checklist,
+        palette: &Palette,
+        cx: &mut Context<Self>,
+    ) -> Option<Dialog> {
+        let (title, details, action) = match self.question.as_ref()? {
+            Question::Delete(index) => (
+                "Delete this item?",
+                vec![list.items[*index].text.clone().into()],
+                "Delete",
+            ),
             Question::Restore(backup) => (
-                format!(
-                    "Replace the whole list with the {} items of the backup?",
-                    backup.items.len()
-                ),
+                "Replace the whole list?",
+                vec![
+                    format!("Items now: {}", list.items.len()).into(),
+                    format!("Items in the backup: {}", backup.items.len()).into(),
+                    "This can't be undone.".into(),
+                ],
                 "Replace",
             ),
         };
+        let cancel = button("cancel", "Cancel", Kind::Normal, palette)
+            .on_click(cx.listener(|this, _, window, cx| this.close_question(window, cx)));
+        let confirm = button("confirm", action, Kind::Danger, palette)
+            .on_click(cx.listener(|this, _, window, cx| this.confirm(window, cx)));
+        let close = cx.listener(|this, _, window, cx| this.close_question(window, cx));
         Some(
-            div()
-                .flex()
-                .items_center()
-                .gap_2()
-                .child(div().flex_1().child(text))
-                .child(button("cancel", "Cancel", palette).on_click(cx.listener(
-                    |this, _, _, cx| {
-                        this.question = None;
-                        cx.notify();
-                    },
-                )))
-                .child(
-                    button("confirm", action, palette)
-                        .on_click(cx.listener(|this, _, _, cx| this.confirm(cx))),
-                ),
+            confirm_dialog(
+                title,
+                details,
+                cancel,
+                confirm,
+                &self.question_focus,
+                palette,
+                cx,
+            )
+            .on_close(close),
         )
+    }
+
+    fn item_row(
+        &self,
+        index: usize,
+        item: &Item,
+        palette: &Palette,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let view = cx.entity();
+        div()
+            .flex()
+            .items_center()
+            .gap_2()
+            .child(
+                checkbox(
+                    format!("item-{index}"),
+                    item.text.clone(),
+                    item.done,
+                    palette,
+                )
+                .flex_1()
+                .on_change(move |_, _, _, cx| {
+                    view.update(cx, |this, cx| {
+                        this.change(|list| list.items[index].done ^= true, cx);
+                    });
+                }),
+            )
+            .child(
+                button(format!("delete-{index}"), "Delete", Kind::Danger, palette)
+                    .accessibility_label(format!("Delete {}", item.text))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.ask(Question::Delete(index), window, cx);
+                    })),
+            )
     }
 
     fn list_page(
@@ -245,87 +336,93 @@ impl Starter {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
+        let new_item = div()
+            .flex()
+            .items_end()
+            .gap_2()
+            .on_action(cx.listener(|this, _: &Enter, window, cx| this.add(window, cx)))
+            .child(field("new-item", "New item", &self.input, palette, window, cx).flex_1())
+            .child(
+                button("add", "Add", Kind::Primary, palette)
+                    .on_click(cx.listener(|this, _, window, cx| this.add(window, cx))),
+            );
+        let items = list.items.iter().enumerate();
+        let backup = div()
+            .flex()
+            .gap_2()
+            .child(
+                button("save-backup", "Save backup", Kind::Normal, palette)
+                    .flex_1()
+                    .on_click(cx.listener(|this, _, _, cx| this.save_backup(cx))),
+            )
+            .child(
+                button("restore-backup", "Restore backup", Kind::Normal, palette)
+                    .flex_1()
+                    .on_click(cx.listener(|this, _, window, cx| this.choose_backup(window, cx))),
+            );
         div()
             .flex()
             .flex_col()
             .gap_4()
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .on_action(cx.listener(|this, _: &Enter, window, cx| this.add(window, cx)))
-                    .child(field("new-item", &self.input, palette, window, cx).flex_1())
-                    .child(
-                        button("add", "Add", palette)
-                            .on_click(cx.listener(|this, _, window, cx| this.add(window, cx))),
-                    ),
+                card("list", palette)
+                    .child(new_item)
+                    .when(list.items.is_empty(), |card| {
+                        card.child(muted("Nothing on the list yet.", palette))
+                    })
+                    .children(items.map(|(index, item)| self.item_row(index, item, palette, cx))),
             )
-            .children(list.items.iter().enumerate().map(|(index, item)| {
-                let mark = if item.done { "☑" } else { "☐" };
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        button(
-                            format!("item-{index}"),
-                            format!("{mark} {}", item.text),
-                            palette,
-                        )
-                        .flex_1()
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.change(|list| list.items[index].done ^= true, cx);
-                        })),
-                    )
-                    .child(
-                        button(format!("delete-{index}"), "Delete", palette).on_click(cx.listener(
-                            move |this, _, _, cx| {
-                                this.question = Some(Question::Delete(index));
-                                cx.notify();
-                            },
-                        )),
-                    )
-            }))
             .child(
-                div()
-                    .flex()
-                    .gap_2()
-                    .child(
-                        button("save-backup", "Save backup", palette)
-                            .on_click(cx.listener(|this, _, _, cx| this.save_backup(cx))),
-                    )
-                    .child(
-                        button("restore-backup", "Restore backup", palette)
-                            .on_click(cx.listener(|this, _, _, cx| this.choose_backup(cx))),
-                    ),
+                card("backup", palette)
+                    .child(label(
+                        "Your list is stored only on this device. Save a backup now and then.",
+                    ))
+                    .child(backup),
             )
+            .children(self.question_dialog(list, palette, cx))
     }
 }
 
 impl Render for Starter {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let palette = Palette::for_appearance(window.appearance());
-        // The caret of gpui-base takes its color from here.
-        Theme::global_mut(cx).tokens.colors.foreground = palette.text.into();
-        let page = match &self.store {
+        let appearance = window.appearance();
+        let palette = Palette::for_appearance(appearance);
+        let dark = matches!(
+            appearance,
+            WindowAppearance::Dark | WindowAppearance::VibrantDark
+        );
+        apply_palette(&palette, dark, cx);
+        let content = match &self.store {
             Ok(store) => self.list_page(store.data(), &palette, window, cx),
-            Err(error) => self.unreadable_page(error, &palette, cx),
+            Err(error) => div().child(self.unreadable_page(error, &palette, cx)),
         };
-        div()
-            .id("page")
-            .size_full()
-            .overflow_y_scroll()
-            .p_4()
+        let notice = self.notice.as_ref().map(|said| {
+            let close = button("close-notice", "Close", Kind::Normal, &palette).on_click(
+                cx.listener(|this, _, _, cx| {
+                    this.notice = None;
+                    cx.notify();
+                }),
+            );
+            notice(said.text.clone(), said.is_error, close, &palette)
+        });
+        let column = div()
             .flex()
             .flex_col()
             .gap_4()
+            .child(heading(crate::APP_NAME, 1))
+            .children(notice)
+            .child(content);
+        div()
+            .size_full()
             .bg(palette.background)
             .text_color(palette.text)
             .line_height(relative(1.4))
-            .child(div().text_2xl().child(crate::APP_NAME))
-            .children(self.notice.clone())
-            .children(self.question_card(&palette, cx))
-            .child(page)
+            .child(page(&self.scroll, column))
     }
 }
+
+#[cfg(test)]
+mod tests;
+
+#[cfg(all(test, target_os = "linux"))]
+mod pictures;

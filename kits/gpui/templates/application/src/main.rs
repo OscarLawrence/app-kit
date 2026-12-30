@@ -10,7 +10,7 @@ const APP_NAME: &str = "@STRING_NAME@";
 
 fn main() {
     gpui_platform::application().run(|cx: &mut App| {
-        gpui_base::init(cx);
+        kit::widgets::init(cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 cx.quit();

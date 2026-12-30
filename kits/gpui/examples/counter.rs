@@ -4,6 +4,7 @@ use gpui::{
 };
 
 #[path = "../templates/application/src/kit/appearance.rs"]
+#[allow(dead_code)]
 mod appearance;
 
 use appearance::Palette;

@@ -4,7 +4,8 @@ import QtQuick.Layouts
 
 // A column that fills the available height and scrolls when it cannot fit, as in
 // landscape, at large text sizes or with the on-screen keyboard open. It keeps
-// the text cursor above the keyboard.
+// the text cursor above the keyboard and brings a control that gets the focus
+// from the keyboard into view.
 Flickable {
     id: page
 
@@ -40,24 +41,27 @@ Flickable {
             ? Math.max(0, Math.min(page.height, bottom - top)) : 0
 
         const item = focusItem
-        if (!item || item.cursorRectangle === undefined)
+        // A click must not scroll: the control would move away under the pointer.
+        if (!item || item.cursorRectangle === undefined && !item.visualFocus)
             return
         let ancestor = item
         while (ancestor && ancestor !== column)
             ancestor = ancestor.parent
         if (!ancestor)
             return
-        const cursor = item.mapToItem(page.contentItem, item.cursorRectangle)
+        const target = item.mapToItem(page.contentItem,
+                                      item.cursorRectangle ?? Qt.rect(0, 0, item.width, item.height))
         const visibleHeight = page.height - keyboardOverlap
         // Qt iOS pans unless the cursor is at least 20 points above the keyboard.
         const clearance = Math.max(margin, 24)
-        if (cursor.y < page.contentY + margin)
-            page.contentY = Math.max(0, cursor.y - margin)
-        else if (cursor.y + cursor.height > page.contentY + visibleHeight - clearance)
-            page.contentY = Math.max(0, cursor.y + cursor.height + clearance - visibleHeight)
+        if (target.y < page.contentY + margin)
+            page.contentY = Math.max(0, target.y - margin)
+        else if (target.y + target.height > page.contentY + visibleHeight - clearance)
+            page.contentY = Math.max(0, target.y + target.height + clearance - visibleHeight)
     }
 
     onHeightChanged: Qt.callLater(reveal)
+    onFocusItemChanged: Qt.callLater(reveal)
 
     Connections {
         target: Qt.inputMethod

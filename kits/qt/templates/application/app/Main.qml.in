@@ -11,7 +11,6 @@ ThemedWindow {
 
     required property Backend backend
     readonly property bool captureReady: mark.status === Image.Ready
-    property string notice: ""
 
     function add() {
         // What the person typed stays if it could not be stored.
@@ -30,15 +29,15 @@ ThemedWindow {
         target: window.backend
 
         // The last failure is over once something could be stored.
-        function onSaved() { window.notice = "" }
-        function onSaveFailed() { window.notice = qsTr("This wasn't saved. Check the free space and try again.") }
-        function onBackupSaved() { window.notice = qsTr("Backup saved.") }
-        function onBackupFailed() { window.notice = qsTr("The backup wasn't saved.") }
-        function onBackupRestored() { window.notice = qsTr("Backup restored.") }
+        function onSaved() { notice.clear() }
+        function onSaveFailed() { notice.say(qsTr("This wasn't saved. Check the free space and try again."), true) }
+        function onBackupSaved() { notice.say(qsTr("Backup saved."), false) }
+        function onBackupFailed() { notice.say(qsTr("The backup wasn't saved."), true) }
+        function onBackupRestored() { notice.say(qsTr("Backup restored."), false) }
         function onBackupRejected(newer: bool) {
-            window.notice = newer
+            notice.say(newer
                 ? qsTr("This backup comes from a newer version of the app. Nothing was changed.")
-                : qsTr("This file can't be read or isn't a backup of this app. Nothing was changed.")
+                : qsTr("This file can't be read or isn't a backup of this app. Nothing was changed."), true)
         }
         function onBackupOffered(count: int) {
             restoreQuestion.offered = count
@@ -72,33 +71,36 @@ ThemedWindow {
         onAccepted: window.backend.readBackup(selectedFile)
     }
 
-    Dialog {
+    ConfirmDialog {
         id: deleteQuestion
+
         property int row: -1
+        property string item: ""
+
         objectName: "deleteQuestion"
-        anchors.centerIn: parent
-        modal: true
-        width: Math.min(window.width - 2 * window.theme.metrics.spaceLg, 400)
+        theme: window.theme
         title: qsTr("Delete this item?")
-        standardButtons: Dialog.Cancel | Dialog.Ok
-        onAccepted: window.backend.remove(row)
+        text: item
+        confirmText: qsTr("Delete")
+        onAccepted: {
+            window.backend.remove(row)
+            // The button that had the focus is gone.
+            newItem.focusInput()
+        }
     }
 
-    Dialog {
+    ConfirmDialog {
         id: restoreQuestion
-        property int offered: 0
-        objectName: "restoreQuestion"
-        anchors.centerIn: parent
-        modal: true
-        width: Math.min(window.width - 2 * window.theme.metrics.spaceLg, 400)
-        title: qsTr("Replace the whole list?")
-        standardButtons: Dialog.Cancel | Dialog.Ok
-        onAccepted: window.backend.acceptBackup()
 
-        contentItem: Label {
-            text: qsTr("Items now: %1").arg(window.backend.count) + "\n"
-                + qsTr("Items in the backup: %1").arg(restoreQuestion.offered)
-        }
+        property int offered: 0
+
+        objectName: "restoreQuestion"
+        theme: window.theme
+        title: qsTr("Replace the whole list?")
+        text: qsTr("Items now: %1").arg(window.backend.count) + "\n"
+            + qsTr("Items in the backup: %1").arg(offered) + "\n" + qsTr("This can't be undone.")
+        confirmText: qsTr("Replace")
+        onAccepted: window.backend.acceptBackup()
     }
 
     // Scrolls when large text, landscape or a keyboard leaves too little room.
@@ -117,6 +119,7 @@ ThemedWindow {
                 source: "icon.svg"
                 sourceSize.width: 64
                 sourceSize.height: 64
+                Accessible.ignored: true
             }
 
             Label {
@@ -126,23 +129,19 @@ ThemedWindow {
                 wrapMode: Text.Wrap
                 font.pixelSize: window.theme.titleSize
                 font.weight: Font.DemiBold
+                Accessible.role: Accessible.Heading
             }
         }
 
-        Label {
+        Notice {
+            id: notice
             objectName: "notice"
-            Layout.fillWidth: true
-            visible: text !== ""
-            text: window.notice
-            wrapMode: Text.Wrap
-            Accessible.role: Accessible.AlertMessage
-            Accessible.name: text
+            theme: window.theme
         }
 
-        ColumnLayout {
+        Card {
+            theme: window.theme
             visible: window.backend.problem !== Backend.NoProblem
-            Layout.fillWidth: true
-            spacing: window.theme.metrics.spaceMd
 
             Label {
                 objectName: "problem"
@@ -170,35 +169,46 @@ ThemedWindow {
                 color: window.theme.colors.mutedForeground
             }
 
-            Button {
+            ActionButton {
                 objectName: "retry"
+                theme: window.theme
+                primary: true
                 text: qsTr("Try again")
                 onClicked: window.backend.load()
             }
         }
 
-        ColumnLayout {
+        Card {
+            theme: window.theme
             visible: window.backend.problem === Backend.NoProblem
-            Layout.fillWidth: true
-            spacing: window.theme.metrics.spaceMd
 
             RowLayout {
                 Layout.fillWidth: true
+                spacing: window.theme.metrics.spaceSm
 
-                TextField {
+                TextInputField {
                     id: newItem
                     objectName: "newItem"
-                    Layout.fillWidth: true
+                    theme: window.theme
+                    label: qsTr("New item")
                     maximumLength: 200
-                    Accessible.name: qsTr("New item")
                     onAccepted: window.add()
                 }
 
-                Button {
+                ActionButton {
                     objectName: "add"
+                    Layout.alignment: Qt.AlignBottom
+                    theme: window.theme
+                    primary: true
                     text: qsTr("Add")
                     onClicked: window.add()
                 }
+            }
+
+            Label {
+                visible: window.backend.count === 0
+                text: qsTr("Nothing on the list yet.")
+                color: window.theme.colors.mutedForeground
             }
 
             Repeater {
@@ -212,6 +222,7 @@ ThemedWindow {
                     required property bool done
 
                     Layout.fillWidth: true
+                    spacing: window.theme.metrics.spaceSm
 
                     CheckBox {
                         id: box
@@ -224,23 +235,57 @@ ThemedWindow {
                             // Shows the stored state again if saving failed.
                             checked = Qt.binding(() => row.done)
                         }
+
+                        contentItem: Label {
+                            leftPadding: box.indicator.width + box.spacing
+                            text: box.text
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            verticalAlignment: Text.AlignVCenter
+                            Accessible.ignored: true
+                        }
+
+                        FocusRing {
+                            theme: window.theme
+                            visible: box.visualFocus
+                        }
                     }
 
-                    Button {
+                    ActionButton {
                         objectName: "delete" + row.index
+                        theme: window.theme
+                        danger: true
                         text: qsTr("Delete")
-                        Accessible.name: qsTr("Delete %1").arg(row.text)
+                        description: qsTr("Delete %1").arg(row.text)
                         onClicked: {
                             deleteQuestion.row = row.index
+                            deleteQuestion.item = row.text
                             deleteQuestion.open()
                         }
                     }
                 }
             }
+        }
+
+        Card {
+            theme: window.theme
+            visible: window.backend.problem === Backend.NoProblem
+
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("Your list is stored only on this device. Save a backup now and then.")
+            }
 
             RowLayout {
-                Button {
+                Layout.fillWidth: true
+                spacing: window.theme.metrics.spaceSm
+
+                ActionButton {
                     objectName: "saveBackup"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    theme: window.theme
                     text: qsTr("Save backup")
                     onClicked: {
                         saveDialog.selectedFile = window.backend.suggestedBackup()
@@ -248,8 +293,11 @@ ThemedWindow {
                     }
                 }
 
-                Button {
+                ActionButton {
                     objectName: "restoreBackup"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    theme: window.theme
                     text: qsTr("Restore backup")
                     onClicked: restoreDialog.open()
                 }
@@ -260,9 +308,10 @@ ThemedWindow {
             Layout.fillHeight: true
         }
 
-        Button {
+        ActionButton {
             objectName: "aboutButton"
             Layout.alignment: Qt.AlignRight
+            theme: window.theme
             text: qsTr("About and licenses")
             onClicked: aboutDialog.open()
         }

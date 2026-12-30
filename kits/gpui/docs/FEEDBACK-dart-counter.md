@@ -52,6 +52,10 @@ tests with a window all had to be found or written first.
 | `MIT` listed twice | Listed once when the app uses MIT. |
 | No storage | `src/kit/store.rs` locks the data, saves atomically and keeps files it can't read. Its `change` edits a copy, stores it and only then keeps it. The starter is a checklist that uses it, with a versioned backup that is checked before it replaces anything. |
 | Two generators | The older one in this kit is gone. `app-kit new gpui` is the only one, and `scripts/verify-generated-app.sh` uses it. |
+| No controls | The kit uses gpui-base 1.1.0. `src/kit/widgets.rs` has a button, checkbox, labelled field, card, notice, confirm dialog and a page that follows the keyboard focus. |
+| Text is hidden from screen readers | `label` and `heading` give text a name, and every control has one. |
+| The palette is too small | It has colors for surfaces, borders, focus, success and danger. A test checks their contrast in light and dark. |
+| No test of the window | `src/ui/tests.rs` clicks, types and presses keys in a window that is not on the screen. |
 
 Verified on 2026-12-30 with a fresh app on Omarchy x86-64 and Rust 1.100.1: build and test without `--locked` left
 `Cargo.lock` unchanged, `makepkg` built and tested the package, and Hyprland reported a native Wayland window titled
@@ -60,3 +64,7 @@ Verified on 2026-12-30 with a fresh app on Omarchy x86-64 and Rust 1.100.1: buil
 Storage, on the same host: unit tests cover a restart, a second window, a failed save, damaged and newer data, and wrong
 backups. Two running copies of the app were native Wayland windows, and the second one refused to open the data. File
 dialogs were not checked.
+
+Controls, on the same host: the window tests cover adding, ticking, deleting, a failed save, restoring, and using only the
+keyboard. They found that gpui-base closes a dialog on Enter even when another button has the focus. The kit turns that
+off, but Dart Counter, which uses the same dialog, was not checked for it. A screen reader was not tried.

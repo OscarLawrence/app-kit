@@ -86,11 +86,10 @@ Dialog {
             }
         }
 
-        Button {
+        ActionButton {
             objectName: "aboutClose"
             Layout.alignment: Qt.AlignRight
-            Layout.minimumHeight: dialog.theme.metrics.controlHeight
-            focusPolicy: Qt.StrongFocus
+            theme: dialog.theme
             text: qsTr("Close")
             onClicked: dialog.close()
         }

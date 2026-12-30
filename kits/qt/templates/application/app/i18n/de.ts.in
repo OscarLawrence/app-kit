@@ -14,6 +14,14 @@
     <message><source>Close</source><translation>Schließen</translation></message>
 </context>
 <context>
+    <name>ConfirmDialog</name>
+    <message><source>Cancel</source><translation>Abbrechen</translation></message>
+</context>
+<context>
+    <name>Notice</name>
+    <message><source>Close</source><translation>Schließen</translation></message>
+</context>
+<context>
     <name>Main</name>
     <message><source>About and licenses</source><translation>Über und Lizenzen</translation></message>
     <message><source>Add</source><translation>Hinzufügen</translation></message>
@@ -25,6 +33,8 @@
     <message><source>Items in the backup: %1</source><translation>Einträge in der Sicherung: %1</translation></message>
     <message><source>Items now: %1</source><translation>Einträge jetzt: %1</translation></message>
     <message><source>New item</source><translation>Neuer Eintrag</translation></message>
+    <message><source>Nothing on the list yet.</source><translation>Noch nichts auf der Liste.</translation></message>
+    <message><source>Replace</source><translation>Ersetzen</translation></message>
     <message><source>Replace the whole list?</source><translation>Die ganze Liste ersetzen?</translation></message>
     <message><source>Restore backup</source><translation>Sicherung wiederherstellen</translation></message>
     <message><source>Save backup</source><translation>Sicherung speichern</translation></message>
@@ -34,9 +44,11 @@
     <message><source>The file with your data can't be opened. It was not changed.</source><translation>Die Datei mit deinen Daten lässt sich nicht öffnen. Sie wurde nicht verändert.</translation></message>
     <message><source>The file with your data is damaged. It was not changed.</source><translation>Die Datei mit deinen Daten ist beschädigt. Sie wurde nicht verändert.</translation></message>
     <message><source>This backup comes from a newer version of the app. Nothing was changed.</source><translation>Diese Sicherung stammt von einer neueren Version der App. Es wurde nichts verändert.</translation></message>
+    <message><source>This can't be undone.</source><translation>Das lässt sich nicht rückgängig machen.</translation></message>
     <message><source>This file can't be read or isn't a backup of this app. Nothing was changed.</source><translation>Diese Datei ist nicht lesbar oder keine Sicherung dieser App. Es wurde nichts verändert.</translation></message>
     <message><source>This wasn't saved. Check the free space and try again.</source><translation>Das wurde nicht gespeichert. Prüfe den freien Speicherplatz und versuche es noch einmal.</translation></message>
     <message><source>Try again</source><translation>Noch einmal versuchen</translation></message>
+    <message><source>Your list is stored only on this device. Save a backup now and then.</source><translation>Deine Liste ist nur auf diesem Gerät gespeichert. Speichere ab und zu eine Sicherung.</translation></message>
     <message><source>Unexpected positional arguments.</source><translation>Unerwartete Argumente.</translation></message>
 </context>
 </TS>
