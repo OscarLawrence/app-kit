@@ -19,12 +19,12 @@ func TestProjectCarriesOnlyItsOwnName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, slug := range []string{"deps", "Upper", "a--b", "nul"} {
-		if _, err := prepare(files, kit.App{Slug: slug, License: kit.MIT}, nil); err == nil {
+	for _, slug := range []string{"deps", "Upper", "a--b", "nul", "serde"} {
+		if _, err := prepare(files, kit.App{Slug: slug, License: kit.MIT}, ""); err == nil {
 			t.Errorf("%q was accepted", slug)
 		}
 	}
-	fill, err := prepare(files, kit.App{Slug: "sample-tool", License: kit.MIT, Holder: "Example Org"}, nil)
+	fill, err := prepare(files, kit.App{Slug: "sample-tool", License: kit.MIT, Holder: "Example Org"}, `The "A\B" Tool`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,11 +42,20 @@ func TestProjectCarriesOnlyItsOwnName(t *testing.T) {
 			t.Errorf("%s is not personalized", name)
 		}
 	}
-	for name, part := range map[string]string{"Cargo.toml": `license = "MIT"`, "packaging/arch/PKGBUILD": "license=('MIT' 'MIT')",
+	for name, part := range map[string]string{"Cargo.toml": `license = "MIT"`, "packaging/arch/PKGBUILD": "license=('MIT')",
+		"packaging/arch/sample-tool.desktop": `Name=The "A\\B" Tool`, "src/main.rs": `"The \"A\\B\" Tool"`,
 		"LICENSE": "Example Org", kit.KitLicense: "MIT License"} {
 		if data, err := os.ReadFile(filepath.Join(app, name)); err != nil || !strings.Contains(string(data), part) {
 			t.Errorf("%s lacks %q: %v", name, part, err)
 		}
+	}
+}
+
+func TestLockfileKeepsCargosOrder(t *testing.T) {
+	lock := "# header\nversion = 4\n\n[[package]]\nname = \"gpui-app-kit\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\n"
+	want := "# header\nversion = 4\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\n\n[[package]]\nname = \"tool\"\nversion = \"0.1.0\"\n"
+	if got, err := renameInLock(lock, "tool"); err != nil || got != want {
+		t.Errorf("%v:\n%s", err, got)
 	}
 }
 

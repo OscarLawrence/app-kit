@@ -56,6 +56,8 @@ func (r *report) qt(env host.Environment) {
 	}
 	version, ok := host.AtLeast(output, 6, 8)
 	r.Line(ok, true, "Qt 6.8+", version+" at "+path, fix)
+	r.Tool(env, false, "Qt LinguistTools (translations, packages)", "Install Qt's tools, such as qt6-tools (Arch).",
+		filepath.Join(filepath.Dir(path), "lrelease"), "lrelease6", "lrelease", "/usr/lib/qt6/bin/lrelease")
 }
 
 func (r *report) desktop(env host.Environment) {

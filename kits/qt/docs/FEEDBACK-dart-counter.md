@@ -37,6 +37,8 @@ written before the first screen.
 
 ## Small things
 
+- The package check takes a picture of 520x360. An app with a larger minimum height fails it on every system, with only
+  "did not create a PNG capture" as the reason (seen in CI). Use the app's own minimum size.
 - `Theme` has no documented way to set the app's own colors, so the app looks like the kit and not like its web version.
 - The starter's German file has no entry for "Unexpected positional arguments."
 - The PKGBUILD lists `MIT` twice if the app uses MIT, too.

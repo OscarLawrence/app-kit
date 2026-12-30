@@ -132,6 +132,10 @@ func values(o Options, platforms []string) (map[string]string, error) {
 	domain := slices.Clone(parts[:len(parts)-1])
 	slices.Reverse(domain)
 	mobileBlock := ""
+	archLicenses := "'MIT'"
+	if id := licenses[o.License][0]; id != "MIT" {
+		archLicenses = "'" + id + "' " + archLicenses
+	}
 	if len(platforms) > 1 {
 		mobileBlock = "if(ANDROID OR IOS)\n    include(platforms/mobile.cmake)\n    return()\nendif()\n\n"
 	}
@@ -141,6 +145,7 @@ func values(o Options, platforms []string) (map[string]string, error) {
 		"QT_LICENSE_ID":    qtLicenses[o.QtLicense],
 		"YEAR":             strconv.Itoa(time.Now().Year()),
 		"LICENSE_ID":       licenses[o.License][0],
+		"ARCH_LICENSES":    archLicenses,
 		"SLUG":             o.Slug,
 		"APP_ID":           appID,
 		"DOMAIN":           strings.Join(domain, "."),

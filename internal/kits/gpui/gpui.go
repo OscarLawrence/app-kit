@@ -2,6 +2,7 @@
 package gpui
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -20,8 +21,6 @@ const (
 	installLicenses = `    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" \
         "$startdir/../../LICENSE" "$startdir/../../LICENSE-APP-KIT"
 `
-	// The kit's own entry in its lockfile becomes the entry of the app.
-	lockEntry = "[[package]]\nname = \"%s\"\nversion = \"0.1.0\"\ndependencies = ["
 )
 
 // Kit describes the GPUI kit.
@@ -30,15 +29,18 @@ var Kit = kit.Kit{
 	Summary: "native Linux desktop apps in Rust and GPUI",
 	Sources: []string{"Cargo.lock", "LICENSE", "kit", "templates/application"},
 	Owned:   []string{"src/appearance.rs", "packaging"},
-	New: func(*flag.FlagSet) func(fs.FS, kit.App, *kit.Prompt) (kit.Fill, error) {
-		return prepare
+	New: func(flags *flag.FlagSet) func(fs.FS, kit.App, *kit.Prompt) (kit.Fill, error) {
+		name := flags.String("display-name", "", "name shown to users (default: made from the slug)")
+		return func(files fs.FS, app kit.App, _ *kit.Prompt) (kit.Fill, error) {
+			return prepare(files, app, *name)
+		}
 	},
 	Doctor: func(*flag.FlagSet) func(*host.Report, host.Environment) error {
 		return doctor
 	},
 }
 
-func prepare(files fs.FS, app kit.App, _ *kit.Prompt) (kit.Fill, error) {
+func prepare(files fs.FS, app kit.App, displayName string) (kit.Fill, error) {
 	slug := app.Slug
 	if err := project.CheckSlug(slug); err != nil {
 		return nil, err
@@ -46,11 +48,20 @@ func prepare(files fs.FS, app kit.App, _ *kit.Prompt) (kit.Fill, error) {
 	if slices.Contains([]string{"build", "deps", "examples", "incremental"}, slug) {
 		return nil, fmt.Errorf("slug %q is reserved by Cargo", slug)
 	}
+	name, err := project.DisplayName(displayName, slug)
+	if err != nil {
+		return nil, err
+	}
 	license, err := app.LicenseText()
 	if err != nil {
 		return nil, err
 	}
 	output := map[string]string{".gitignore": ignored, "LICENSE": license}
+	personalize := strings.NewReplacer(
+		"@PACKAGE_NAME@", slug,
+		"@STRING_NAME@", strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(name),
+		"@DESKTOP_NAME@", strings.ReplaceAll(name, `\`, `\\`),
+	)
 	for source, target := range map[string]string{
 		"Cargo.lock":                             "Cargo.lock",
 		"LICENSE":                                kit.KitLicense,
@@ -67,23 +78,21 @@ func prepare(files fs.FS, app kit.App, _ *kit.Prompt) (kit.Fill, error) {
 			return nil, err
 		}
 		text := string(data)
-		if strings.HasSuffix(source, ".in") {
-			text = strings.ReplaceAll(text, "@PACKAGE_NAME@", slug)
+		if strings.HasPrefix(source, templates) {
+			text = personalize.Replace(text)
 		}
 		output[target] = text
 	}
-	own := fmt.Sprintf(lockEntry, "gpui-app-kit")
-	if strings.Count(output["Cargo.lock"], own) != 1 {
-		return nil, fmt.Errorf("the kit's Cargo.lock has no single entry for the kit itself")
+	if output["Cargo.lock"], err = renameInLock(output["Cargo.lock"], slug); err != nil {
+		return nil, err
 	}
-	output["Cargo.lock"] = strings.Replace(output["Cargo.lock"], own, fmt.Sprintf(lockEntry, slug), 1)
-	cargo, arch := "", "LicenseRef-Proprietary"
+	cargo, arch := "", "'LicenseRef-Proprietary' 'MIT'"
 	if app.License == kit.MIT {
-		cargo, arch = "license = \"MIT\"\n", "MIT"
+		cargo, arch = "license = \"MIT\"\n", "'MIT'"
 	}
 	for _, insert := range [][3]string{
 		{"Cargo.toml", "publish = false\n", cargo},
-		{"packaging/arch/PKGBUILD", "arch=('x86_64')\n", "license=('" + arch + "' 'MIT')\n"},
+		{"packaging/arch/PKGBUILD", "arch=('x86_64')\n", "license=(" + arch + ")\n"},
 		{"packaging/arch/PKGBUILD", "package() {\n", installLicenses},
 	} {
 		name, after, text := insert[0], insert[1], insert[2]
@@ -100,6 +109,34 @@ func prepare(files fs.FS, app kit.App, _ *kit.Prompt) (kit.Fill, error) {
 		}
 		return nil
 	}, nil
+}
+
+// renameInLock turns the kit's own entry in its lockfile into the entry of the
+// app. Cargo sorts entries by name and would rewrite a file in another order.
+func renameInLock(lock, slug string) (string, error) {
+	const own = "name = \"gpui-app-kit\"\n"
+	entries := strings.Split(strings.TrimSuffix(lock, "\n"), "\n\n")
+	name := func(entry string) string {
+		_, rest, _ := strings.Cut(entry, "\nname = \"")
+		name, _, _ := strings.Cut(rest, "\"")
+		return name
+	}
+	index := -1
+	for i, entry := range entries {
+		switch name(entry) {
+		case "gpui-app-kit":
+			index = i
+		case slug:
+			return "", fmt.Errorf("slug %q is the name of a crate that the app uses", slug)
+		}
+	}
+	if index < 0 {
+		return "", errors.New("the kit's Cargo.lock has no entry for the kit itself")
+	}
+	entries[index] = strings.Replace(entries[index], own, "name = \""+slug+"\"\n", 1)
+	// The first entry is the file's header, which has no name.
+	slices.SortStableFunc(entries, func(a, b string) int { return strings.Compare(name(a), name(b)) })
+	return strings.Join(entries, "\n\n") + "\n", nil
 }
 
 func doctor(r *host.Report, env host.Environment) error {

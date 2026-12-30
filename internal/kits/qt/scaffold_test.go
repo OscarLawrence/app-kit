@@ -208,7 +208,8 @@ func TestApplicationLicenseChoice(t *testing.T) {
 	open := generate(t, o)
 	contains(t, read(t, filepath.Join(open, "LICENSE")), "MIT License")
 	contains(t, read(t, filepath.Join(open, "LICENSE")), "Example Org")
-	contains(t, read(t, filepath.Join(open, "packaging/arch/PKGBUILD")), "license=('MIT' 'MIT')")
+	contains(t, read(t, filepath.Join(open, "packaging/arch/PKGBUILD")), "license=('MIT')")
+	contains(t, read(t, filepath.Join(closed, "packaging/arch/PKGBUILD")), "license=('LicenseRef-Proprietary' 'MIT')")
 }
 
 func TestGeneratedProjectHasNoPython(t *testing.T) {

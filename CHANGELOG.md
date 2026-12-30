@@ -10,12 +10,16 @@ The newest version here is the current one: CI releases it once it is on `main` 
 - PWA and Blood web apps include a reusable install button on the main screen, with a browser prompt or browser-specific instructions.
 
 - The `blood` kit: installable web apps (PWA) and optional Linux desktop apps in Blood.
+- `app-kit new gpui --display-name` sets the name in the launcher and the window title. Without it, the name is made from
+  the slug.
 
 ### Changed
 
 - The kits moved from their own repositories into `kits/`.
 - New PWA and Blood web apps check every downloaded file against the build, so a half-finished deployment is never
   installed. Hosts must serve the files unchanged.
+- New Qt apps: the `package` preset and the Arch package fail when Qt's LinguistTools are missing, instead of silently
+  shipping without translations. `app-kit doctor qt` looks for the tools.
 - New Blood apps save the checklist locally, offer offline updates with consent, follow web system appearance,
   and include backups, German labels, a browser wake lock, and unit and browser tests.
 
@@ -23,6 +27,10 @@ The newest version here is the current one: CI releases it once it is on `main` 
 
 - Arch packages of new Qt, GPUI and Blood apps name the GCC runtime libraries they use instead of `gcc-libs`, which Arch
   split up and no longer installs everywhere.
+- New Qt apps: the Arch package and the CI install `qt6-tools`, so the translations are built.
+- New Qt and GPUI apps under the MIT license name it once in the PKGBUILD.
+- New GPUI apps: the first build no longer reorders `Cargo.lock`. A slug that is also the name of a crate the app uses,
+  such as `serde`, is refused, because it could not be built with `--locked`.
 
 ## 0.1.1
 

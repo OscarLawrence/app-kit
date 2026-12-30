@@ -16,8 +16,8 @@ projects without a network or a checkout. Run it without arguments for its comma
    - `gpui`: native on x86-64 Linux, in Rust. The youngest kit.
    - `blood`: installable web app (PWA), with an optional native Linux desktop build from the same Blood view.
 
-   If more than one fits, recommend one and let the user decide. Agree on the slug and the parent directory. For
-   `pwa`, `qt` and `blood`, agree on the name shown to users, too.
+   If more than one fits, recommend one and let the user decide. Agree on the slug, the parent
+   directory and the name shown to users (`--display-name`).
 3. **Check the machine:** `app-kit doctor <kit>`. Ask before installing anything it reports as missing.
 4. **Create the project:** `app-kit new <kit> <slug> --parent <directory>`. See `app-kit new <kit> --help` for the
    kit's options. The command never overwrites. Ask the
