@@ -8,11 +8,13 @@ depends=('glibc' 'libgcc' 'libstdc++' 'qt6-base' 'qt6-declarative' 'qt6-svg')
 optdepends=('qt6-wayland: native Wayland support')
 makedepends=('cmake' 'qt6-tools')
 options=('!debug')
+# prepare-arch sets this if the app is not in the root of its repository.
+_subfolder=
 source=("$pkgname-$pkgver.tar.gz")
 sha256sums=('REPLACE_WITH_SOURCE_SHA256')
 
 build() {
-    cmake -S "$pkgname-$pkgver" -B build -G 'Unix Makefiles' \
+    cmake -S "$pkgname-$pkgver/$_subfolder" -B build -G 'Unix Makefiles' \
         -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=ON \
         -DNAK_REQUIRE_TRANSLATIONS=ON
     cmake --build build
@@ -24,6 +26,6 @@ check() {
 
 package() {
     DESTDIR="$pkgdir" cmake --install build
-    install -Dm644 "$pkgname-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-    cmake -P "$pkgname-$pkgver/packaging/licenses.cmake" -- check "$pkgdir/usr"
+    install -Dm644 "$pkgname-$pkgver/$_subfolder/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    cmake -P "$pkgname-$pkgver/$_subfolder/packaging/licenses.cmake" -- check "$pkgdir/usr"
 }

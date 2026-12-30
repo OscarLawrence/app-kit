@@ -69,6 +69,8 @@ The [CI workflow](.github/workflows/build.yml) uses Arch Linux x86-64 on
 `ubuntu-24.04`, macOS arm64 on `macos-15`, and Windows x64 on `windows-2022`.
 The macOS and Windows jobs use Qt 6.12.1. The pinned kit does not compile
 with Qt 6.8.3 on those jobs. CI outputs are development artifacts.
+GitHub only runs workflows in the root of a repository. If the app is in a
+subfolder, move the file there and set `APP` in it.
 
 ### Linux x86-64
 

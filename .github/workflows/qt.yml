@@ -1,5 +1,5 @@
 # Creates an app from the current Qt templates, then builds, tests and packages it.
-# Keep the steps after "Generate" like those in kits/qt/.github/workflows/build.yml,
+# Keep the steps after "Generate" like those in kits/qt/templates/application/.github/workflows/build.yml,
 # which is the workflow that a new app gets.
 name: 'Qt: Build, test and package'
 on:

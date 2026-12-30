@@ -62,6 +62,9 @@ written before the first screen.
 | No controls | The toolkit's QML module has `ActionButton`, `TextInputField`, `Card`, `Notice`, `ConfirmDialog` and `FocusRing`, and the starter uses them. |
 | `AdaptivePage` only follows a text cursor | It also brings a control into view that gets the focus from the keyboard. A click doesn't scroll. |
 | No pictures of every page | `PICTURES=<folder> ctest --preset dev` draws each page and dialog offscreen, 360 pixels wide in German and 900 wide in English. |
+| The workflow builds the kit, too | A new app gets a workflow for itself alone. The kit's own steps are only in the workflow of App Kit. |
+| An app in a subfolder | Move the workflow to the root of the repository and set `APP` in it. `prepare-arch` packs the whole repository and tells the PKGBUILD where the app is, so its tests find the files next to it. |
+| No way to keep the screen on | Not added, see below. |
 
 Verified on 2026-12-30 with a fresh app on Omarchy x86-64 and Qt 6.12.1. With the system's Qt, which has no
 LinguistTools here, `dev-make` built and passed its tests, and `package` stopped with the new message. With a Qt SDK that
@@ -76,3 +79,19 @@ Controls, on the same host: a starter test tabs through a long list in a 320 x 3
 with the older `AdaptivePage`. A screen reader was not tried.
 
 Pictures, on the same host: all 14 were drawn with the Qt SDK, and the seven narrow German ones were looked at.
+
+Workflow: its Linux steps ran in a clean Arch container, once for an app in the root of a repository and once for an app
+in `apps/qt` that needs a file next to its folder. Both passed, with the Arch package. The workflow has not run on GitHub,
+and its macOS and Windows steps were not checked.
+
+### Keeping the screen on
+
+Qt 6.12.1 has nothing for it in its public headers or QML modules (searched in the SDK). It needs code for each platform:
+
+- **Linux:** ask the desktop portal over D-Bus (`org.freedesktop.portal.Inhibit`, flag 8, "idle"). It needs Qt D-Bus but no
+  other library. Tried on Omarchy without an app: the request reached the screen saver service and was released when the
+  program ended. Other desktops were not tried.
+- **macOS, Windows, Android, iOS:** each has a call for it (`IOPMAssertionCreateWithName`, `SetThreadExecutionState`,
+  `FLAG_KEEP_SCREEN_ON`, `idleTimerDisabled`). From their documentation as known, not tried.
+
+A small `nak::ScreenAwake` in the toolkit could hide this. Start with Linux, once an app needs it.

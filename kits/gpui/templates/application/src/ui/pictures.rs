@@ -6,6 +6,7 @@ use gpui::{HeadlessAppContext, px, size};
 use gpui_base::Root;
 
 use super::*;
+use crate::kit::text::set_language;
 
 /// The state that a picture shows.
 type Prepare = fn(&mut Starter, &mut Window, &mut Context<Starter>);
@@ -53,7 +54,9 @@ fn fill(view: &mut Starter, cx: &mut Context<Starter>) {
 fn pictures() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/pictures");
     std::fs::create_dir_all(&folder).unwrap();
-    for (width, name) in [(360., "narrow"), (900., "wide")] {
+    // German words are longer, so they get the narrow window.
+    for (width, name, language) in [(360., "narrow", "de"), (900., "wide", "en")] {
+        set_language([language.to_owned()]);
         for (page, prepare) in PAGES {
             let mut cx = HeadlessAppContext::with_platform(
                 Arc::new(gpui_renderer_wgpu::CosmicTextSystem::new("sans-serif")),

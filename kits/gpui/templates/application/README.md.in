@@ -21,7 +21,8 @@ The window follows the desktop's light or dark appearance. Close it to exit.
 
 ## Tests and pictures
 
-`cargo test --locked` also uses the app in a window that is not on the screen; see `src/ui/tests.rs`. On Linux with a
+`cargo test --locked` also uses the app in a window that is not on the screen; see `src/ui/tests.rs`. Release builds, such as
+the Arch package, leave these tests out. On Linux with a
 graphics driver, this draws every page into `target/pictures`:
 
 ```sh
@@ -29,6 +30,16 @@ cargo test --locked pictures -- --ignored
 ```
 
 Add new pages to `PAGES` in `src/ui/pictures.rs`.
+
+## Languages
+
+The app follows the desktop's language and has English and German. Pass every text that people see to `t` or `fill` from
+`kit::text`, and add its translation to `src/german.rs`. A test finds texts without one.
+
+## CI
+
+`.github/workflows/build.yml` tests the app, draws every page and builds the Arch package on GitHub. GitHub only runs
+workflows in the root of a repository. If the app is in a subfolder, move the file there and set `APP` in it.
 
 ## Build and install an Arch package
 

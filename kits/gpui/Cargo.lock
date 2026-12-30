@@ -2000,6 +2000,7 @@ dependencies = [
  "gpui_renderer_wgpu",
  "serde",
  "serde_json",
+ "sys-locale",
  "tempfile",
 ]
 

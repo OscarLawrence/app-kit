@@ -1,0 +1,51 @@
+name: Build, test and package
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+env:
+  # GitHub only runs workflows in the root of a repository. If this app is in a subfolder, move this file there and
+  # set the subfolder here.
+  APP: .
+  RUSTUP_HOME: /opt/rustup
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ env.APP }}
+    steps:
+      - name: Install the build and runtime dependencies
+        working-directory: /
+        run: |
+          pacman -Syu --noconfirm --needed git rustup fontconfig libxcb libxkbcommon libxkbcommon-x11 wayland \
+            vulkan-icd-loader vulkan-swrast libglvnd ttf-dejavu
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt
+          rustup default 1.100.1
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Test and draw every page
+        run: |
+          cargo fmt --check
+          cargo test --locked
+          cargo test --locked pictures -- --ignored
+      - name: Build the Arch package
+        run: |
+          # makepkg refuses to run as root.
+          useradd --create-home package-builder
+          chown -R package-builder .
+          cd packaging/arch
+          runuser -u package-builder -- env HOME=/home/package-builder makepkg --noconfirm
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: linux-x86_64
+          if-no-files-found: error
+          path: |
+            ${{ env.APP }}/packaging/arch/*.pkg.tar.zst
+            ${{ env.APP }}/target/pictures/*.png

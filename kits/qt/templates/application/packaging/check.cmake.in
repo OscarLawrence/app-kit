@@ -171,10 +171,16 @@ function(prepare_arch output)
     endif()
     file(MAKE_DIRECTORY "${output}")
     set(archive "${output}/${basename}.tar.gz")
+    # An app in a subfolder may use files next to it, so the archive has the whole repository.
+    execute_process(COMMAND git rev-parse --show-cdup WORKING_DIRECTORY "${ROOT}"
+        OUTPUT_VARIABLE repository OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+    execute_process(COMMAND git rev-parse --show-prefix WORKING_DIRECTORY "${ROOT}"
+        OUTPUT_VARIABLE subfolder OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
     execute_process(COMMAND git archive --format=tar.gz "--prefix=${basename}/" -o "${archive}" HEAD
-        WORKING_DIRECTORY "${ROOT}" COMMAND_ECHO STDOUT COMMAND_ERROR_IS_FATAL ANY)
+        WORKING_DIRECTORY "${ROOT}/${repository}" COMMAND_ECHO STDOUT COMMAND_ERROR_IS_FATAL ANY)
     file(SHA256 "${archive}" digest)
     string(REPLACE "REPLACE_WITH_SOURCE_SHA256" "${digest}" recipe "${recipe}")
+    string(REPLACE "\n_subfolder=\n" "\n_subfolder='${subfolder}'\n" recipe "${recipe}")
     file(WRITE "${output}/PKGBUILD" "${recipe}")
 endfunction()
 

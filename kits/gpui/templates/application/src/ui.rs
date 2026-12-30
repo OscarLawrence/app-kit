@@ -16,6 +16,7 @@ use crate::{
     kit::{
         appearance::Palette,
         store::{self, Data, ReadError, Store},
+        text::{fill, t},
         widgets::{
             Kind, apply_palette, button, card, checkbox, confirm_dialog, field, heading, label,
             muted, notice, page,
@@ -102,7 +103,7 @@ impl Starter {
             Err(error) => {
                 eprintln!("Could not save the data: {error}");
                 self.say(
-                    "This wasn't saved. Check the free space and try again.",
+                    t("This wasn't saved. Check the free space and try again."),
                     true,
                     cx,
                 );
@@ -136,7 +137,7 @@ impl Starter {
             }
             Some(Question::Restore(backup)) => {
                 if self.change(|list| *list = backup, cx) {
-                    self.say("Backup restored.", false, cx);
+                    self.say(t("Backup restored."), false, cx);
                 }
             }
             None => {}
@@ -161,10 +162,10 @@ impl Starter {
                 Ok(Ok(None)) | Err(_) => return,
             };
             this.update(cx, |this, cx| match result {
-                Ok(()) => this.say("Backup saved.", false, cx),
+                Ok(()) => this.say(t("Backup saved."), false, cx),
                 Err(error) => {
                     eprintln!("Could not save the backup: {error}");
-                    this.say("The backup wasn't saved.", true, cx);
+                    this.say(t("The backup wasn't saved."), true, cx);
                 }
             })
             .ok();
@@ -209,14 +210,14 @@ impl Starter {
                 self.ask(Question::Restore(backup), window, cx);
             }
             Err(ReadError::Newer) => self.say(
-                "This backup comes from a newer version of the app. Nothing was changed.",
+                t("This backup comes from a newer version of the app. Nothing was changed."),
                 true,
                 cx,
             ),
             Err(error) => {
                 eprintln!("Could not read the backup: {error:?}");
                 self.say(
-                    "This file can't be read or isn't a backup of this app. Nothing was changed.",
+                    t("This file can't be read or isn't a backup of this app. Nothing was changed."),
                     true,
                     cx,
                 );
@@ -231,10 +232,10 @@ impl Starter {
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
         let reason = match error {
-            ReadError::InUse => "The app is already open in another window.",
-            ReadError::Newer => "The data comes from a newer version of the app.",
-            ReadError::Invalid => "The file with your data is damaged. It was not changed.",
-            ReadError::Io(_) => "The file with your data can't be opened. It was not changed.",
+            ReadError::InUse => t("The app is already open in another window."),
+            ReadError::Newer => t("The data comes from a newer version of the app."),
+            ReadError::Invalid => t("The file with your data is damaged. It was not changed."),
+            ReadError::Io(_) => t("The file with your data can't be opened. It was not changed."),
         };
         card("problem", palette)
             .child(label(reason))
@@ -244,7 +245,7 @@ impl Starter {
                     .map(|path| muted(path.display().to_string(), palette)),
             )
             .child(
-                button("retry", "Try again", Kind::Primary, palette).on_click(cx.listener(
+                button("retry", t("Try again"), Kind::Primary, palette).on_click(cx.listener(
                     |this, _, _, cx| {
                         this.store = open(this.path.as_deref());
                         cx.notify();
@@ -261,21 +262,25 @@ impl Starter {
     ) -> Option<Dialog> {
         let (title, details, action) = match self.question.as_ref()? {
             Question::Delete(index) => (
-                "Delete this item?",
+                t("Delete this item?"),
                 vec![list.items[*index].text.clone().into()],
-                "Delete",
+                t("Delete"),
             ),
             Question::Restore(backup) => (
-                "Replace the whole list?",
+                t("Replace the whole list?"),
                 vec![
-                    format!("Items now: {}", list.items.len()).into(),
-                    format!("Items in the backup: {}", backup.items.len()).into(),
-                    "This can't be undone.".into(),
+                    fill("Items now: {count}", &[("count", &list.items.len())]).into(),
+                    fill(
+                        "Items in the backup: {count}",
+                        &[("count", &backup.items.len())],
+                    )
+                    .into(),
+                    t("This can't be undone.").into(),
                 ],
-                "Replace",
+                t("Replace"),
             ),
         };
-        let cancel = button("cancel", "Cancel", Kind::Normal, palette)
+        let cancel = button("cancel", t("Cancel"), Kind::Normal, palette)
             .on_click(cx.listener(|this, _, window, cx| this.close_question(window, cx)));
         let confirm = button("confirm", action, Kind::Danger, palette)
             .on_click(cx.listener(|this, _, window, cx| this.confirm(window, cx)));
@@ -321,11 +326,16 @@ impl Starter {
                 }),
             )
             .child(
-                button(format!("delete-{index}"), "Delete", Kind::Danger, palette)
-                    .accessibility_label(format!("Delete {}", item.text))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.ask(Question::Delete(index), window, cx);
-                    })),
+                button(
+                    format!("delete-{index}"),
+                    t("Delete"),
+                    Kind::Danger,
+                    palette,
+                )
+                .accessibility_label(fill("Delete {item}", &[("item", &item.text)]))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.ask(Question::Delete(index), window, cx);
+                })),
             )
     }
 
@@ -341,23 +351,25 @@ impl Starter {
             .items_end()
             .gap_2()
             .on_action(cx.listener(|this, _: &Enter, window, cx| this.add(window, cx)))
-            .child(field("new-item", "New item", &self.input, palette, window, cx).flex_1())
+            .child(field("new-item", t("New item"), &self.input, palette, window, cx).flex_1())
             .child(
-                button("add", "Add", Kind::Primary, palette)
+                button("add", t("Add"), Kind::Primary, palette)
                     .on_click(cx.listener(|this, _, window, cx| this.add(window, cx))),
             );
         let items = list.items.iter().enumerate();
         let backup = div()
             .flex()
+            // Below each other if long words need the room.
+            .flex_wrap()
             .gap_2()
             .child(
-                button("save-backup", "Save backup", Kind::Normal, palette)
-                    .flex_1()
+                button("save-backup", t("Save backup"), Kind::Normal, palette)
+                    .flex_auto()
                     .on_click(cx.listener(|this, _, _, cx| this.save_backup(cx))),
             )
             .child(
-                button("restore-backup", "Restore backup", Kind::Normal, palette)
-                    .flex_1()
+                button("restore-backup", t("Restore backup"), Kind::Normal, palette)
+                    .flex_auto()
                     .on_click(cx.listener(|this, _, window, cx| this.choose_backup(window, cx))),
             );
         div()
@@ -368,15 +380,15 @@ impl Starter {
                 card("list", palette)
                     .child(new_item)
                     .when(list.items.is_empty(), |card| {
-                        card.child(muted("Nothing on the list yet.", palette))
+                        card.child(muted(t("Nothing on the list yet."), palette))
                     })
                     .children(items.map(|(index, item)| self.item_row(index, item, palette, cx))),
             )
             .child(
                 card("backup", palette)
-                    .child(label(
+                    .child(label(t(
                         "Your list is stored only on this device. Save a backup now and then.",
-                    ))
+                    )))
                     .child(backup),
             )
             .children(self.question_dialog(list, palette, cx))
@@ -397,7 +409,7 @@ impl Render for Starter {
             Err(error) => div().child(self.unreadable_page(error, &palette, cx)),
         };
         let notice = self.notice.as_ref().map(|said| {
-            let close = button("close-notice", "Close", Kind::Normal, &palette).on_click(
+            let close = button("close-notice", t("Close"), Kind::Normal, &palette).on_click(
                 cx.listener(|this, _, _, cx| {
                     this.notice = None;
                     cx.notify();
@@ -421,7 +433,8 @@ impl Render for Starter {
     }
 }
 
-#[cfg(test)]
+// GPUI only records where things are in debug builds, so `cargo test --release` leaves these out.
+#[cfg(all(test, debug_assertions))]
 mod tests;
 
 #[cfg(all(test, target_os = "linux"))]

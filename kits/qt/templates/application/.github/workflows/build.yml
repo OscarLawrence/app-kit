@@ -5,6 +5,9 @@ permissions:
   contents: read
 
 env:
+  # GitHub only runs workflows in the root of a repository. If this app is in a subfolder, move this file there and
+  # set the subfolder here.
+  APP: .
   QT_FORCE_STDERR_LOGGING: '1'
   QT_SDK_VERSION: '6.12.1'
 
@@ -63,41 +66,8 @@ jobs:
             echo 'C:\Program Files (x86)\NSIS' >> "$GITHUB_PATH"
           fi
           echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        if: hashFiles('templates/application/CMakeLists.txt.in') != ''
-        with:
-          repository: OscarLawrence/app-kit
-          ref: dddcaf6ac20f47230ef1e38eebb1f08f8ec6d75a
-          path: out/app-kit
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: hashFiles('templates/application/CMakeLists.txt.in') != ''
-        with:
-          go-version-file: out/app-kit/go.mod
-          cache: false
-      - name: Generate the app when running in App Kit for Qt
-        id: app
-        run: |
-          source=.
-          if [[ -f templates/application/CMakeLists.txt.in ]]; then
-            kit=$PWD
-            mkdir -p out/ci
-            # The Linux container runs as another user than the one owning the checkout.
-            git config --global --add safe.directory '*'
-            cd out/app-kit
-            go run ./cmd/pack-kit --kit qt --source "$kit" --ref HEAD
-            go test ./...
-            go run ./cmd/app-kit new qt packaging-probe --display-name "Packaging Probe" \
-              --app-id org.example.Packaging_Probe --parent "$kit/out/ci"
-            cd "$kit"
-            source=out/ci/packaging-probe
-            git -C "$source" init
-            git -C "$source" add .
-            git -C "$source" -c user.name=CI -c user.email=ci@example.invalid commit -m 'Generate packaging probe'
-          fi
-          echo "source=$source" >> "$GITHUB_OUTPUT"
       - name: Build, test and stage
-        working-directory: ${{ steps.app.outputs.source }}
+        working-directory: ${{ env.APP }}
         env:
           TARGET_ARCH: ${{ matrix.arch }}
         run: |
@@ -118,8 +88,10 @@ jobs:
           cmake -P packaging/check.cmake -- stage out/stage out/stage.png
       - name: Build and verify Arch package
         if: runner.os == 'Linux'
-        working-directory: ${{ steps.app.outputs.source }}
+        working-directory: ${{ env.APP }}
         run: |
+          # The container runs as another user than the one owning the checkout.
+          git config --global --add safe.directory '*'
           cmake -P packaging/check.cmake -- prepare-arch out/arch
           useradd --no-create-home package-builder
           mkdir out/arch/home
@@ -132,7 +104,7 @@ jobs:
           cmake -P packaging/check.cmake -- stage out/arch-unpacked/usr out/arch.png
       - name: Build and verify unsigned DMG
         if: runner.os == 'macOS'
-        working-directory: ${{ steps.app.outputs.source }}
+        working-directory: ${{ env.APP }}
         run: |
           cpack --config out/build/package/CPackConfig.cmake -B out/packages
           # Remove the original SDK path after deployment to catch bundle
@@ -142,7 +114,7 @@ jobs:
           cmake -P packaging/check.cmake -- dmg out/packages/*.dmg out/dmg.png
       - name: Build and verify unsigned Windows packages
         if: runner.os == 'Windows'
-        working-directory: ${{ steps.app.outputs.source }}
+        working-directory: ${{ env.APP }}
         run: |
           cpack --config out/build/package/CPackConfig.cmake -B out/packages
           archives=(out/packages/*.zip)
@@ -159,8 +131,8 @@ jobs:
           name: ${{ matrix.label }}
           if-no-files-found: error
           path: |
-            ${{ steps.app.outputs.source }}/out/packages/*.pkg.tar.zst
-            ${{ steps.app.outputs.source }}/out/packages/*.dmg
-            ${{ steps.app.outputs.source }}/out/packages/*.zip
-            ${{ steps.app.outputs.source }}/out/packages/*-setup.exe
-            ${{ steps.app.outputs.source }}/out/*.png
+            ${{ env.APP }}/out/packages/*.pkg.tar.zst
+            ${{ env.APP }}/out/packages/*.dmg
+            ${{ env.APP }}/out/packages/*.zip
+            ${{ env.APP }}/out/packages/*-setup.exe
+            ${{ env.APP }}/out/*.png

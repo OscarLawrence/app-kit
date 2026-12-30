@@ -2,4 +2,5 @@
 
 pub mod appearance;
 pub mod store;
+pub mod text;
 pub mod widgets;

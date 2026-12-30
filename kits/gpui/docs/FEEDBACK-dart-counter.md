@@ -57,6 +57,9 @@ tests with a window all had to be found or written first.
 | The palette is too small | It has colors for surfaces, borders, focus, success and danger. A test checks their contrast in light and dark. |
 | No test of the window | `src/ui/tests.rs` clicks, types and presses keys in a window that is not on the screen. |
 | No pictures of every page | `cargo test pictures -- --ignored` draws each page and dialog without a window, on Linux with a graphics driver. |
+| No languages | English and German, following the desktop. `src/german.rs` has the translations, and a test finds every text in the sources without one. |
+| No CI | A new app gets a workflow that tests it, draws every page and builds the Arch package. For an app in a subfolder, move it to the root of the repository and set `APP` in it. |
+| No way found to keep the screen on | Not added, see below. |
 
 Verified on 2026-12-30 with a fresh app on Omarchy x86-64 and Rust 1.100.1: build and test without `--locked` left
 `Cargo.lock` unchanged, `makepkg` built and tested the package, and Hyprland reported a native Wayland window titled
@@ -71,3 +74,20 @@ keyboard. They found that gpui-base closes a dialog on Enter even when another b
 off, but Dart Counter, which uses the same dialog, was not checked for it. A screen reader was not tried.
 
 Pictures, on the same host: all 12 were drawn, and the six narrow ones were looked at, in English.
+
+Languages, on the same host: the narrow pictures are now in German. They showed "wiederherstellen" broken inside the word,
+so the two backup buttons now go below each other when they need the room.
+
+Workflow: its steps ran in a clean Arch container for an app in `apps/gpui`: tests, pictures with a software driver, and the
+Arch package. The first run found that the window tests fail in release builds, because GPUI records where things are only
+in debug builds. The package now leaves them out. The workflow has not run on GitHub.
+
+### Keeping the screen on
+
+The finding is only half right: GPUI 0.3.0 has `App::prevent_idle_sleep`, but it keeps the computer awake, not the screen.
+On Linux it asks the desktop portal only not to suspend, and on macOS and Windows it asks for the system and not for the
+display (read in the source). On Omarchy, that request never reached the screen saver service. The same portal request
+with the flag for "idle" did, and was released when the program ended (tried without an app).
+
+So it is possible on Linux with `ashpd`, which GPUI already brings, and `InhibitFlags::Idle`. Other desktops were not
+tried.

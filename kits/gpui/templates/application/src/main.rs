@@ -2,6 +2,7 @@ use gpui::{App, Bounds, TitlebarOptions, WindowBounds, WindowOptions, prelude::*
 use gpui_base::Root;
 
 mod checklist;
+mod german;
 mod kit;
 mod ui;
 
@@ -9,6 +10,7 @@ mod ui;
 const APP_NAME: &str = "@STRING_NAME@";
 
 fn main() {
+    kit::text::set_language(sys_locale::get_locales());
     gpui_platform::application().run(|cx: &mut App| {
         kit::widgets::init(cx);
         cx.on_window_closed(|cx, _| {

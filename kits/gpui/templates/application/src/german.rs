@@ -1,0 +1,32 @@
+//! The English texts and their German translation.
+
+#[rustfmt::skip]
+pub const GERMAN: &[(&str, &str)] = &[
+    ("Close", "Schließen"),
+    ("Cancel", "Abbrechen"),
+    ("Add", "Hinzufügen"),
+    ("Backup restored.", "Sicherung wiederhergestellt."),
+    ("Backup saved.", "Sicherung gespeichert."),
+    ("Delete", "Löschen"),
+    ("Delete this item?", "Diesen Eintrag löschen?"),
+    ("New item", "Neuer Eintrag"),
+    ("Nothing on the list yet.", "Noch nichts auf der Liste."),
+    ("Replace", "Ersetzen"),
+    ("Replace the whole list?", "Die ganze Liste ersetzen?"),
+    ("Restore backup", "Sicherung wiederherstellen"),
+    ("Save backup", "Sicherung speichern"),
+    ("The app is already open in another window.", "Die App ist schon in einem anderen Fenster geöffnet."),
+    ("The backup wasn't saved.", "Die Sicherung wurde nicht gespeichert."),
+    ("The data comes from a newer version of the app.", "Die Daten stammen von einer neueren Version der App."),
+    ("The file with your data can't be opened. It was not changed.", "Die Datei mit deinen Daten lässt sich nicht öffnen. Sie wurde nicht verändert."),
+    ("The file with your data is damaged. It was not changed.", "Die Datei mit deinen Daten ist beschädigt. Sie wurde nicht verändert."),
+    ("This backup comes from a newer version of the app. Nothing was changed.", "Diese Sicherung stammt von einer neueren Version der App. Es wurde nichts verändert."),
+    ("This can't be undone.", "Das lässt sich nicht rückgängig machen."),
+    ("This file can't be read or isn't a backup of this app. Nothing was changed.", "Diese Datei ist nicht lesbar oder keine Sicherung dieser App. Es wurde nichts verändert."),
+    ("This wasn't saved. Check the free space and try again.", "Das wurde nicht gespeichert. Prüfe den freien Speicherplatz und versuche es noch einmal."),
+    ("Try again", "Noch einmal versuchen"),
+    ("Your list is stored only on this device. Save a backup now and then.", "Deine Liste ist nur auf diesem Gerät gespeichert. Speichere ab und zu eine Sicherung."),
+    ("Items now: {count}", "Einträge jetzt: {count}"),
+    ("Items in the backup: {count}", "Einträge in der Sicherung: {count}"),
+    ("Delete {item}", "{item} löschen"),
+];
